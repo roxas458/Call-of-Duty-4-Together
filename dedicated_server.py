@@ -8,6 +8,8 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 import threading
 import time
+from collections import deque
+from session_persistence import SessionStore, capture, restore
 from server import Lobby, LIMIT, VERSION
 
 @dataclass(frozen=True)
@@ -46,9 +48,13 @@ def create_logger(path):
     return logger
 
 class Dedicated:
-    def __init__(self, config, logger):
+    def __init__(self, config, logger, session_file=None):
         self.config, self.logger = config, logger
         self.lobby = Lobby(config.capacity)
+        self.store = SessionStore(session_file) if session_file is not None else None
+        self.history = deque(maxlen=32)
+        if self.store:
+            self.lobby.on_snapshot = self.autosave
         self.connections = {}
         self.accepted = 0
         self.finished = 0
@@ -57,6 +63,8 @@ class Dedicated:
         self.server = None
 
     async def start(self):
+        if self.store:
+            self.restore_saved()
         self.server = await asyncio.start_server(self.handle, "127.0.0.1", self.config.port, limit=LIMIT)
         self.logger.info("COD4T %s | local dedicated | port=%s capacity=%s", VERSION, self.server.sockets[0].getsockname()[1], self.config.capacity)
 
@@ -70,27 +78,56 @@ class Dedicated:
             return
         self.connections[writer] = asyncio.current_task()
         self.accepted += 1
+        self.history.append({'event':'opened','accepted':self.accepted})
         self.logger.info("Connection opened | total=%s", self.accepted)
         try:
             await self.lobby.handle(reader, writer)
         finally:
             self.connections.pop(writer, None)
             self.finished += 1
+            self.history.append({'event':'closed','finished':self.finished})
             self.logger.info("Connection closed | total=%s", self.finished)
+
+    def autosave(self, force=False):
+        if not self.store or not self.lobby.members:
+            return False
+        try:
+            return self.store.save(capture(self.lobby),force=force)
+        except (OSError,ValueError,RecursionError):
+            self.logger.warning('Session settings save failed.')
+            return False
+
+    def restore_saved(self):
+        if not self.store or self.lobby.members or self.connections:
+            self.logger.warning('Restore requires an enabled store and empty server.')
+            return False
+        state,source=self.store.load()
+        if state is None:
+            self.logger.info('No valid session settings found; using defaults.')
+            return False
+        restore(self.lobby,state)
+        self.logger.info('Session settings restored from %s.',source)
+        return True
 
     def status(self):
         return {"version": VERSION, "uptime_seconds": int(time.monotonic()-self.started),
                 "participants": len(self.lobby.members), "capacity": self.config.capacity,
                 "connections": len(self.connections), "accepted": self.accepted, "finished": self.finished,
                 "phase": self.lobby.session.phase, "map": self.lobby.maps.current,
-                "pending_map": self.lobby.maps.pending, "stopping": self.stopping.is_set()}
+                "pending_map": self.lobby.maps.pending, "stopping": self.stopping.is_set(),
+                "persistence_enabled": self.store is not None, "history": list(self.history)}
 
     def command(self, value):
         cmd = value.strip().lower()
         if cmd == "status":
             self.logger.info("%s", json.dumps(self.status()))
+        elif cmd == "save":
+            if not self.autosave(force=True):
+                self.logger.warning("Save requires enabled persistence and an active participant.")
+        elif cmd == "load":
+            self.restore_saved()
         elif cmd == "help":
-            self.logger.info("Commands: status, help, stop")
+            self.logger.info("Commands: status, save, load, help, stop")
         elif cmd == "stop":
             self.stopping.set()
         elif cmd:
@@ -117,8 +154,8 @@ class Dedicated:
                 self.logger.warning('Listener close timed out.')
         self.logger.info('Dedicated server stopped.')
 
-async def run(config, logger, console=True):
-    service = Dedicated(config, logger)
+async def run(config, logger, console=True, session_file=None):
+    service = Dedicated(config, logger, session_file)
     await service.start()
     loop = asyncio.get_running_loop()
     if console:
@@ -144,11 +181,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("dedicated.example.json"))
     parser.add_argument("--no-console", action="store_true")
+    parser.add_argument("--session-file", type=Path, help="Opt-in local settings snapshot (separate from game files)")
     args = parser.parse_args()
     try:
         cfg = load_config(args.config)
         logger = create_logger(Path(cfg.log_file))
-        asyncio.run(run(cfg, logger, not args.no_console))
+        asyncio.run(run(cfg, logger, not args.no_console, args.session_file))
     except KeyboardInterrupt:
         pass
     except (OSError, ValueError, TypeError) as exc:

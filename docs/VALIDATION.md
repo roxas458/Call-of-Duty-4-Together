@@ -1,5 +1,7 @@
 # Validation checklist
 
+For 1.9.0 verify opt-in settings snapshots, checksum rejection, valid backup fallback, unchanged write suppression, empty-lobby restore and restart. Windows archive includes the persistence module. Manual real installation validation remains outstanding.
+
 For 1.7.0 confirm all six matrix jobs and the Windows package job pass; download the ZIP artifact only after successful packaging. The extracted-package smoke test verifies the actual native helper on synthetic metadata. Manual desktop and real installation verification are still required.
 
 For 1.6.0 verify bounded event retention, structured error export, native fallback and discrepancy reporting, and the real-helper synthetic pipeline CTest. Verify the scrollable Windows GUI manually. No runtime engine testing is implied.

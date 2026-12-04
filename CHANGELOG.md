@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.0 — Session Persistence
+
+- Opt-in dedicated settings snapshots with schema and SHA-256 integrity check, atomic file replacement and previous valid backup.
+- Autosave of changed settings and restore on startup or empty-server local command.
+- Bounded anonymous connection history in memory, separate existing server config.
+- Eight new tests and updated Windows packaging.
+- No player identity, campaign progress or runtime game integration.
+
 ## 1.8.0 — Network Reliability
 
 - Heartbeat, monotonic round-trip measurement, bounded response timeout.

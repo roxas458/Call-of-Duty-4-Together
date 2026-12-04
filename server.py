@@ -8,7 +8,7 @@ from scene_state import Marker
 from session_state import SessionState
 from map_state import MapState
 
-VERSION = '1.8.0'
+VERSION = '1.9.0'
 LIMIT = 4096
 
 async def send(writer, data):
@@ -56,6 +56,7 @@ class Lobby:
         self.session = SessionState()
         self.maps = MapState()
         self.lock = asyncio.Lock()
+        self.on_snapshot = None
 
     def snapshot(self):
         return {'type': 'lobby', 'players': [{'id': i, 'name': m.name, 'ready': m.ready} for i, m in self.members.items()], 'capacity': self.capacity, 'session': self.session.snapshot(), 'map': self.maps.snapshot()}
@@ -63,6 +64,8 @@ class Lobby:
     async def broadcast(self):
         self.session.revision += 1
         snapshot = self.snapshot()
+        if self.on_snapshot is not None and self.members:
+            self.on_snapshot()
         for member in list(self.members.values()):
             try:
                 await send(member.writer, snapshot)

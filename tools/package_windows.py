@@ -15,9 +15,9 @@ SOURCES = (
     "launcher.py","server.py","client.py","dedicated_server.py","lobby_connection.py",
     "scene_state.py","scene_client.py","session_state.py","map_state.py","canvas_panel.py",
     "app_settings.py","installation.py","compatibility.py","native_bridge.py",
-    "engine_adapters.py","installation_validation.py","diagnostic_session.py",
+    "engine_adapters.py","installation_validation.py","diagnostic_session.py","session_persistence.py",
     "compatibility_registry.json","dedicated.example.json","Start-COD4T.cmd",
-    "Start-Dedicated.cmd","README.md","CHANGELOG.md","docs/WINDOWS_VALIDATION.md",
+    "Start-Dedicated.cmd","README.md","CHANGELOG.md","docs/WINDOWS_VALIDATION.md","docs/SESSION_PERSISTENCE.md",
 )
 PROBE = "build/native/Release/cod4t_probe.exe"
 
