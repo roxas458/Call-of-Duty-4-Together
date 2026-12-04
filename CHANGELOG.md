@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 — Engine Adapter Architecture
+
+- Unified read-only diagnostic adapter interface, lifecycle manager and capability monitor.
+- Ordered bounded diagnostic events and optional native fallback.
+- Launcher and JSON export integrate adapter status.
+- Eight regression tests; protocol and native helper 1.4.0.
+- No game runtime integration or verified engine support.
+
 ## 1.3.0 — Native Bridge Foundation
 
 - Versioned JSON capability and read-only inventory messages from the C++ probe.
