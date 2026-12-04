@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — Player Synchronization (abstract canvas)
+
+- Separate local 2D shared marker canvas and observer subscription.
+- Server-owned bounded coordinates, heading and monotonically increasing movement sequence.
+- Revisioned snapshots, rate limiting, disconnect cleanup, and client-side interpolation.
+- Four marker unit tests and one two-client integration test added; protocol 0.4.0.
+- No gameplay integration, executable build or release.
+
 ## 0.3.0 — Native Engine Integration (foundation)
 
 - C++17 read-only installation metadata probe and CMake project.

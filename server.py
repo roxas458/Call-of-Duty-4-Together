@@ -2,9 +2,11 @@
 import argparse
 import asyncio
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+import time
+from scene_state import Marker
 
-VERSION = '0.3.0'
+VERSION = '0.4.0'
 LIMIT = 4096
 
 async def send(writer, data):
@@ -27,11 +29,15 @@ class Member:
     name: str
     writer: asyncio.StreamWriter
     ready: bool = False
+    observing: bool = False
+    marker: Marker = field(default_factory=Marker)
+    last_move: float = -1.0
 
 class Lobby:
     def __init__(self):
         self.members = {}
         self.next_id = 1
+        self.scene_revision = 0
         self.lock = asyncio.Lock()
 
     def snapshot(self):
@@ -44,6 +50,18 @@ class Lobby:
                 await send(member.writer, snapshot)
             except (OSError, asyncio.TimeoutError):
                 member.writer.close()
+
+    async def broadcast_scene(self):
+        self.scene_revision += 1
+        snapshot = {'type': 'scene', 'revision': self.scene_revision,
+                    'markers': [m.marker.snapshot(i, m.name) for i, m in self.members.items()
+                                if m.observing]}
+        for member in list(self.members.values()):
+            if member.observing:
+                try:
+                    await send(member.writer, snapshot)
+                except (OSError, asyncio.TimeoutError):
+                    member.writer.close()
 
     async def handle(self, reader, writer):
         ident = None
@@ -73,6 +91,17 @@ class Lobby:
                     if msg.get('type') == 'ready' and isinstance(msg.get('value'), bool):
                         self.members[ident].ready = msg['value']
                         await self.broadcast()
+                    elif msg.get('type') == 'observe':
+                        self.members[ident].observing = True
+                        await self.broadcast_scene()
+                    elif msg.get('type') == 'marker_move':
+                        member = self.members[ident]
+                        now = time.monotonic()
+                        if member.observing and now - member.last_move >= 0.05 and member.marker.apply(msg):
+                            member.last_move = now
+                            await self.broadcast_scene()
+                        else:
+                            await send(writer, {'type': 'error', 'message': 'marker update rejected'})
                     elif msg.get('type') == 'ping':
                         await send(writer, {'type': 'pong'})
                     else:
@@ -82,8 +111,10 @@ class Lobby:
         finally:
             if ident is not None:
                 async with self.lock:
-                    self.members.pop(ident, None)
+                    removed = self.members.pop(ident, None)
                     await self.broadcast()
+                    if removed and removed.observing:
+                        await self.broadcast_scene()
             writer.close()
             try:
                 await writer.wait_closed()
