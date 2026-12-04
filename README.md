@@ -1,17 +1,17 @@
-# COD4T 0.6.0 — Map Synchronization
+# COD4T 0.7.0 — Cooperative Interface
 
 Experimental local session prototype. No game integration or playable campaign yet.
 
 ## Windows / Python 3.10+
 
-Run `py -3 launcher.py` in the project directory (Tkinter is included in typical Windows Python installations). Choose a nickname and port, then click Create session. Open a second launcher on the same PC and click Join local session using the same port. Use Ready / Not ready and Check connection. Disconnect closes the connection; the launcher that created the session also stops its own server. No external dependencies.
+Run `py -3 launcher.py` in the project directory (Tkinter is included in typical Windows Python installations). Open the Lobby tab, choose a nickname and port, then click Create session. The Canvas tab uses the same connection and participant ID. Maps contains host controls and layout status. Settings saves local preferences to ~/.cod4t/preferences.json; palette changes apply on restart. Diagnostics checks selected folder for executable filenames and sizes only, without invoking the optional C++ probe. Log shows network events. Open a second launcher on the same PC and click Join local session using the same port. Use Ready / Not ready and Check connection. Disconnect closes the connection; the launcher that created the session also stops its own server. No external dependencies.
 
 Console mode remains available:
 - `py -3 server.py`
 - `py -3 client.py Host`
 - `py -3 client.py Guest`
 
-Commands: ready, unready, ping, quit. Maximum four participants; protocol 0.6.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+Commands: ready, unready, ping, quit. Maximum four participants; protocol 0.7.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
 
 ## Shared session state
 
@@ -23,7 +23,7 @@ The host can choose grid, garden or mosaic in the launcher. Every connected GUI 
 
 ## Shared canvas demo
 
-Start `py -3 server.py`, then open two instances of `py -3 scene_client.py` on the same PC. Choose different names and the same port, join, click the canvas and use arrow keys to move colored markers. The server validates movement increments and sequence numbers, caps update frequency, and sends revisioned snapshots to subscribed clients. Clients smooth positions and angles; no game world or game process is used. Each demo participant consumes one of four lobby slots. The regular lobby remains separate and can still be used.
+Start `py -3 server.py`, then open two instances of `py -3 scene_client.py` on the same PC. Choose different names and the same port, join, click the canvas and use arrow keys to move colored markers. The server validates movement increments and sequence numbers, caps update frequency, and sends revisioned snapshots to subscribed clients. Clients smooth positions and angles; no game world or game process is used. Each demo participant consumes one of four lobby slots. The standalone demo remains available, but the integrated Canvas tab shares the launcher's existing participant slot.
 
 ## Native diagnostic foundation
 
@@ -31,7 +31,7 @@ A standalone C++17 probe inspects installation metadata without launching or mod
 
 ## Verification
 
-Run `py -3 -m unittest -v` (five network tests, three settings tests, four marker tests, one scene integration test four shared-session tests and four map tests). Graphical smoke test requires a desktop and must be performed separately. No executable build or release included.
+Run `py -3 -m unittest -v` (five network tests, three settings tests, four marker tests, one scene integration test, four shared-session tests, four map tests and four preference tests). Graphical smoke test requires a desktop and must be performed separately. No executable build or release included.
 
 ## Scope
 

@@ -5,27 +5,33 @@ import queue
 import subprocess
 import sys
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, filedialog
 from lobby_connection import LobbyConnection, validate_settings
 from server import VERSION
 from session_state import THEMES
 from map_state import MAPS, fingerprint
+from app_settings import Preferences, load, save, default_path, inspect_folder
+from canvas_panel import CanvasPanel
 
 
 class Launcher:
     def __init__(self, root):
         self.root = root
         root.title(f"COD4 Together | {VERSION}")
-        root.geometry("820x780")
-        root.minsize(690, 650)
+        root.geometry("950x730")
+        root.minsize(740, 610)
         self.events = queue.Queue(maxsize=256)
         self.connection = None
         self.host = None
         self.generation = 0
         self.player_id = None
         self.ready = False
-        self.name = tk.StringVar(value="Player")
-        self.port = tk.StringVar(value="27041")
+        self.pref_path = default_path()
+        prefs = load(self.pref_path)
+        self.name = tk.StringVar(value=prefs.name)
+        self.port = tk.StringVar(value=str(prefs.port))
+        self.game_dir = tk.StringVar(value=prefs.game_dir)
+        self.palette = tk.StringVar(value=prefs.palette)
         self.status = tk.StringVar(value="Offline")
         self.count = tk.StringVar(value="Participants 0 / 4")
         self.session_title = tk.StringVar(value="Local session")
@@ -45,7 +51,8 @@ class Launcher:
     def build(self):
         style = ttk.Style(self.root)
         style.theme_use("clam")
-        bg, panel, fg, accent = "#17201e", "#25312d", "#e7ebe3", "#a9c49b"
+        bg, panel = THEMES[self.palette.get()]
+        fg, accent = "#e7ebe3", "#a9c49b"
         self.root.configure(bg=bg)
         style.configure(".", background=bg, foreground=fg, font=("Segoe UI", 10))
         style.configure("TEntry", fieldbackground=panel, foreground=fg)
@@ -58,6 +65,19 @@ class Launcher:
         outer.pack(fill="both", expand=True)
         ttk.Label(outer, text="CALL OF DUTY 4  /  TOGETHER", font=("Segoe UI", 20, "bold"), foreground=accent).pack(anchor="w")
         ttk.Label(outer, text=f"COOPERATIVE LOBBY  •  v{VERSION}  •  Local prototype").pack(anchor="w", pady=(3, 18))
+        self.tabs = ttk.Notebook(outer)
+        self.tabs.pack(fill="both", expand=True)
+        home,lobby,scene,maps_page,prefs_page,diagnostics,logs = [ttk.Frame(self.tabs,padding=14) for _ in range(7)]
+        for page,title in zip((home,lobby,scene,maps_page,prefs_page,diagnostics,logs),("Home","Lobby","Canvas","Maps","Settings","Diagnostics","Log")):
+            self.tabs.add(page,text=title)
+        ttk.Label(home,text="LOCAL COOPERATIVE PROTOTYPE",font=("Segoe UI",18,"bold")).pack(anchor="w",pady=12)
+        ttk.Label(home,text="Up to four participants on one computer.\nThe original game is not launched or modified.").pack(anchor="w",pady=8)
+        ttk.Button(home,text="Open lobby",command=lambda:self.tabs.select(lobby)).pack(anchor="w",pady=5)
+        ttk.Button(home,text="Installation diagnostics",command=lambda:self.tabs.select(diagnostics)).pack(anchor="w",pady=5)
+        ttk.Label(home,textvariable=self.status).pack(anchor="w",pady=18)
+        self.canvas_panel = CanvasPanel(scene,self.send)
+        self.build_settings(prefs_page,diagnostics)
+        outer = lobby
         settings = ttk.Frame(outer)
         settings.pack(fill="x")
         ttk.Label(settings, text="Nickname").grid(row=0, column=0, sticky="w")
@@ -105,7 +125,7 @@ class Launcher:
         self.phase_button.pack(side="left", padx=(0, 6))
         self.sync_button = ttk.Button(phase_controls, text="Refresh state", command=lambda: self.send({"type": "session_sync"}))
         self.sync_button.pack(side="left")
-        maps = ttk.Frame(session_panel)
+        maps = ttk.Frame(maps_page)
         maps.pack(fill="x", pady=6)
         self.map_input = ttk.Combobox(maps, values=tuple(MAPS), textvariable=self.map_choice, width=12, state="readonly")
         self.map_input.pack(side="left")
@@ -113,11 +133,47 @@ class Launcher:
         self.map_button.pack(side="left", padx=5)
         self.cancel_button = ttk.Button(maps, text="Cancel transition", command=lambda: self.send({"type": "map_cancel"}))
         self.cancel_button.pack(side="left")
-        ttk.Label(session_panel, textvariable=self.map_status).pack(anchor="w")
-        ttk.Label(outer, text="SESSION LOG").pack(anchor="w", pady=(14, 4))
-        self.log_box = tk.Text(outer, height=6, bg=panel, fg=fg, relief="flat", state="disabled", wrap="word")
+        ttk.Label(maps_page, textvariable=self.map_status).pack(anchor="w")
+        for key, entry in MAPS.items():
+            ttk.Label(maps_page,text=f"{entry['title']}  •  {key}  •  {len(entry['objects'])} decorative shapes").pack(anchor="w",pady=8)
+        ttk.Label(logs, text="SESSION LOG").pack(anchor="w", pady=(14, 4))
+        self.log_box = tk.Text(logs, height=6, bg=panel, fg=fg, relief="flat", state="disabled", wrap="word")
         self.log_box.pack(fill="both", expand=True)
         self.refresh_controls(False, False)
+
+    def build_settings(self,page,diagnostics):
+        ttk.Label(page,text="Local preferences",font=("Segoe UI",14,"bold")).pack(anchor="w",pady=8)
+        ttk.Label(page,text="Nickname and port are edited in Lobby.").pack(anchor="w")
+        ttk.Label(page,text="Interface palette (applies after restart)").pack(anchor="w",pady=(15,4))
+        ttk.Combobox(page,values=tuple(THEMES),textvariable=self.palette,state="readonly").pack(anchor="w")
+        ttk.Button(page,text="Save preferences",command=self.save_preferences).pack(anchor="w",pady=15)
+        ttk.Label(diagnostics,text="Installation folder • read only",font=("Segoe UI",14,"bold")).pack(anchor="w",pady=8)
+        row=ttk.Frame(diagnostics)
+        row.pack(fill="x")
+        ttk.Entry(row,textvariable=self.game_dir).pack(side="left",fill="x",expand=True)
+        ttk.Button(row,text="Browse",command=self.browse_folder).pack(side="left",padx=5)
+        ttk.Button(diagnostics,text="Check files",command=self.check_folder).pack(anchor="w",pady=10)
+        self.diagnostic_result=tk.StringVar(value="No check performed.")
+        ttk.Label(diagnostics,textvariable=self.diagnostic_result,wraplength=640).pack(anchor="w",pady=8)
+        ttk.Label(diagnostics,text="Checks filenames and sizes only. The optional native probe remains separate.").pack(anchor="w",pady=8)
+
+    def browse_folder(self):
+        folder=filedialog.askdirectory()
+        if folder:
+            self.game_dir.set(folder)
+
+    def check_folder(self):
+        try:
+            self.diagnostic_result.set(inspect_folder(self.game_dir.get()))
+        except (OSError,ValueError) as exc:
+            self.diagnostic_result.set(str(exc))
+
+    def save_preferences(self):
+        try:
+            save(self.pref_path,Preferences(self.name.get(),self.port.get(),self.game_dir.get(),self.palette.get()))
+            messagebox.showinfo("Settings","Saved. Restart to apply interface palette.")
+        except (OSError,ValueError) as exc:
+            messagebox.showerror("Settings",str(exc))
 
     def log(self, message):
         self.log_box.configure(state="normal")
@@ -260,6 +316,7 @@ class Launcher:
             threading.Thread(target=reap, daemon=True).start()
         self.events = queue.Queue(maxsize=256)
         self.player_id = None
+        self.canvas_panel.reset()
         self.ready = False
         self.session = {}
         self.session_revision = -1
@@ -292,6 +349,8 @@ class Launcher:
                 self.connect(event["name"], event["port"])
             elif kind == "welcome":
                 self.player_id = event["id"]
+                self.canvas_panel.ident = self.player_id
+                self.send({"type":"observe"})
                 self.status.set("Connected • Local session")
                 self.refresh_controls(True, True)
                 self.log(f"Connected as player #{self.player_id}.")
@@ -317,6 +376,7 @@ class Launcher:
                 self.count.set(f"Participants {len(players)} / {event['capacity']}")
                 self.ready_button.configure(text="Not ready" if self.ready else "Ready")
                 self.map_state = event["map"]
+                self.canvas_panel.lobby(event)
                 pending = self.map_state["pending"]
                 generation = self.map_state["generation"]
                 if pending:
@@ -328,6 +388,8 @@ class Launcher:
                     self.map_status.set("Map: " + self.map_state["current"])
                 self.refresh_session_controls(True)
                 self.log(f"Lobby updated: {len(players)} participant(s).")
+            elif kind == "scene":
+                self.canvas_panel.snapshot(event)
             elif kind in ("error", "transport_error", "host_log"):
                 self.log(event.get("message", "Unknown error"))
             elif kind == "pong":

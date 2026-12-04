@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 — Cooperative Interface
+
+- Seven tabs: Home, Lobby, Canvas, Maps, Settings, Diagnostics, Log.
+- Embedded abstract canvas shares the launcher connection and participant ID.
+- Saved nickname, port, directory and interface palette; read-only filename/size checks.
+- Four preference/diagnostic tests added; protocol 0.7.0.
+- No game runtime integration, executable build or release.
+
 ## 0.6.0 — Map Synchronization
 
 - Three deterministic abstract canvas layouts and shared decorative geometry.
