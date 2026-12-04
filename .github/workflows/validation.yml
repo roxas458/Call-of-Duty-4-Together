@@ -33,3 +33,23 @@ jobs:
       - run: cmake -S . -B build/native -DBUILD_TESTING=ON
       - run: cmake --build build/native --config Release
       - run: ctest --test-dir build/native -C Release --output-on-failure --timeout 15
+  windows-package:
+    needs: [python, native]
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: cmake -S . -B build/native -A x64 -DBUILD_TESTING=ON
+      - run: cmake --build build/native --config Release
+      - run: ctest --test-dir build/native -C Release --output-on-failure --timeout 20
+      - run: python tools/package_windows.py --probe build/native/Release/cod4t_probe.exe --output dist/COD4T-1.7.0-Windows-x64.zip
+      - run: python tools/package_smoke.py dist/COD4T-1.7.0-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: COD4T-1.7.0-Windows-x64
+          path: dist/COD4T-1.7.0-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30

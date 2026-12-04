@@ -1,5 +1,7 @@
 # Validation checklist
 
+For 1.7.0 confirm all six matrix jobs and the Windows package job pass; download the ZIP artifact only after successful packaging. The extracted-package smoke test verifies the actual native helper on synthetic metadata. Manual desktop and real installation verification are still required.
+
 For 1.6.0 verify bounded event retention, structured error export, native fallback and discrepancy reporting, and the real-helper synthetic pipeline CTest. Verify the scrollable Windows GUI manually. No runtime engine testing is implied.
 
 Version 1.4.0 [CI succeeded](https://github.com/roxas458/Call-of-Duty-4-Together/actions/runs/47442129371). For 1.5.0 verify completeness checks, malformed reports, cross-check discrepancies, optional native fallback and bounded report import. Real installation verification requires a user-provided diagnostic report; it has not been performed.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.0 — Windows Validation Build
+
+- Windows x64 package job gated on six CI matrix checks.
+- ZIP with explicit file allowlist, compiled read-only C++ probe and SHA-256 manifest.
+- Extracted-package diagnostic smoke test using synthetic inputs and import checks.
+- Windows validation instructions; Python 3.10+ remains required.
+- No game integration, original game files or public GitHub Release.
+
 ## 1.6.0 — Diagnostic & Integration Testing
 
 - Bounded per-scan diagnostic journal, structured failure report and validation summary.

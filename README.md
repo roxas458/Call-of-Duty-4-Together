@@ -1,6 +1,10 @@
-# COD4T 1.6.0 — Diagnostic & Integration Testing
+# COD4T 1.7.0 — Windows Validation Build
 
-Source distribution of the experimental local session prototype. Not a playable campaign mod. No game integration, original game files, or compiled executable included.
+Source distribution of the experimental local session prototype. Not a playable campaign mod. No game integration or original game files included. The optional Windows validation artifact includes a compiled diagnostic helper.
+
+## Windows validation artifact
+
+The Validation workflow now builds a Windows x64 ZIP after all six matrix checks pass. It contains the Python sources, launch scripts and compiled read-only diagnostic helper; Python is still required. Download the artifact from the successful Actions run, extract the inner ZIP, and follow [Windows validation instructions](docs/WINDOWS_VALIDATION.md). No GitHub Release is created.
 
 ## Windows / Python 3.10+
 
@@ -13,7 +17,7 @@ Console mode remains available:
 - `py -3 client.py Host`
 - `py -3 client.py Guest`
 
-Commands: ready, unready, ping, quit. Maximum four participants; protocol 1.6.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+Commands: ready, unready, ping, quit. Maximum four participants; protocol 1.7.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
 
 ## Dedicated local server
 
@@ -57,11 +61,11 @@ The optional project-built C++ probe now supports versioned JSON metadata exchan
 
 ## Native diagnostic foundation
 
-A standalone C++17 probe inspects installation metadata without launching or modifying the game. It reports file presence, size, basic executable header and Windows version resource. A positive result is not proof of compatibility. See [native documentation](docs/NATIVE.md) for optional developer build and checks. No executable is bundled.
+A standalone C++17 probe inspects installation metadata without launching or modifying the game. It reports file presence, size, basic executable header and Windows version resource. A positive result is not proof of compatibility. See [native documentation](docs/NATIVE.md) for optional developer build and checks. The source checkout does not bundle an executable; the Windows validation ZIP includes the probe.
 
 ## Verification
 
-Run `py -3 -m unittest discover -v` (75 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; no compiled release artifact is published. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No executable included. Version 1.0.0 CI run 47440880267 succeeded. Version 1.3.0 CI run 47441763613 succeeded. Version 1.4.0 CI run 47442129371 succeeded. Validate 1.6.0 independently.
+Run `py -3 -m unittest discover -v` (75 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; the Windows validation job publishes a temporary Actions artifact after successful checks. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No standalone launcher executable included. Version 1.0.0 CI run 47440880267 succeeded. Version 1.3.0 CI run 47441763613 succeeded. Version 1.4.0 CI run 47442129371 succeeded. Validate 1.7.0 independently.
 
 ## Release notes
 
