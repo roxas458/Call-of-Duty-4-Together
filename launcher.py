@@ -1,0 +1,252 @@
+"""COD4T 0.2.0: local session manager, not an in-game launcher."""
+import datetime
+import pathlib
+import queue
+import subprocess
+import sys
+import tkinter as tk
+from tkinter import ttk, messagebox
+from lobby_connection import LobbyConnection, validate_settings
+from server import VERSION
+
+
+class Launcher:
+    def __init__(self, root):
+        self.root = root
+        root.title(f"COD4 Together | {VERSION}")
+        root.geometry("820x620")
+        root.minsize(630, 510)
+        self.events = queue.Queue(maxsize=256)
+        self.connection = None
+        self.host = None
+        self.generation = 0
+        self.player_id = None
+        self.ready = False
+        self.name = tk.StringVar(value="Player")
+        self.port = tk.StringVar(value="27041")
+        self.status = tk.StringVar(value="Offline")
+        self.count = tk.StringVar(value="Participants 0 / 4")
+        self.build()
+        root.protocol("WM_DELETE_WINDOW", self.exit)
+        root.after(100, self.poll)
+
+    def build(self):
+        style = ttk.Style(self.root)
+        style.theme_use("clam")
+        bg, panel, fg, accent = "#17201e", "#25312d", "#e7ebe3", "#a9c49b"
+        self.root.configure(bg=bg)
+        style.configure(".", background=bg, foreground=fg, font=("Segoe UI", 10))
+        style.configure("TEntry", fieldbackground=panel, foreground=fg)
+        style.configure("TButton", background=panel, padding=8)
+        style.map("TButton", background=[("active", "#40544a"), ("disabled", bg)],
+                  foreground=[("disabled", "#819087")])
+        style.configure("Treeview", background=panel, fieldbackground=panel, foreground=fg, rowheight=32)
+        style.configure("Treeview.Heading", background=panel, foreground=accent)
+        outer = ttk.Frame(self.root, padding=22)
+        outer.pack(fill="both", expand=True)
+        ttk.Label(outer, text="CALL OF DUTY 4  /  TOGETHER", font=("Segoe UI", 20, "bold"), foreground=accent).pack(anchor="w")
+        ttk.Label(outer, text=f"COOPERATIVE LOBBY  •  v{VERSION}  •  Local prototype").pack(anchor="w", pady=(3, 18))
+        settings = ttk.Frame(outer)
+        settings.pack(fill="x")
+        ttk.Label(settings, text="Nickname").grid(row=0, column=0, sticky="w")
+        ttk.Label(settings, text="Local port").grid(row=0, column=1, sticky="w", padx=(12, 0))
+        self.name_input = ttk.Entry(settings, textvariable=self.name)
+        self.name_input.grid(row=1, column=0, sticky="ew")
+        self.port_input = ttk.Entry(settings, textvariable=self.port, width=9)
+        self.port_input.grid(row=1, column=1, padx=(12, 0), sticky="w")
+        settings.columnconfigure(0, weight=1)
+        controls = ttk.Frame(outer)
+        controls.pack(fill="x", pady=12)
+        self.host_button = ttk.Button(controls, text="Create session", command=self.create)
+        self.join_button = ttk.Button(controls, text="Join local session", command=self.join)
+        self.leave_button = ttk.Button(controls, text="Disconnect", command=self.disconnect)
+        for button in (self.host_button, self.join_button, self.leave_button):
+            button.pack(side="left", padx=(0, 6))
+        ttk.Label(outer, textvariable=self.status, foreground=accent).pack(anchor="w")
+        ttk.Separator(outer).pack(fill="x", pady=12)
+        ttk.Label(outer, textvariable=self.count, font=("Segoe UI", 12, "bold")).pack(anchor="w")
+        self.table = ttk.Treeview(outer, columns=("id", "name", "ready"), show="headings", height=4)
+        for column, title, width in (("id", "ID", 75), ("name", "Player", 260), ("ready", "Status", 150)):
+            self.table.heading(column, text=title)
+            self.table.column(column, width=width, stretch=(column == "name"))
+        self.table.pack(fill="x", pady=8)
+        actions = ttk.Frame(outer)
+        actions.pack(fill="x")
+        self.ready_button = ttk.Button(actions, text="Ready", command=self.toggle_ready)
+        self.ping_button = ttk.Button(actions, text="Check connection", command=lambda: self.send({"type": "ping"}))
+        self.ready_button.pack(side="left", padx=(0, 6))
+        self.ping_button.pack(side="left")
+        ttk.Label(outer, text="SESSION LOG").pack(anchor="w", pady=(14, 4))
+        self.log_box = tk.Text(outer, height=6, bg=panel, fg=fg, relief="flat", state="disabled", wrap="word")
+        self.log_box.pack(fill="both", expand=True)
+        self.refresh_controls(False, False)
+
+    def log(self, message):
+        self.log_box.configure(state="normal")
+        self.log_box.insert("end", f"[{datetime.datetime.now():%H:%M:%S}] {message}\n")
+        if int(self.log_box.index("end-1c").split(".")[0]) > 200:
+            self.log_box.delete("1.0", "2.0")
+        self.log_box.see("end")
+        self.log_box.configure(state="disabled")
+
+    def refresh_controls(self, busy, connected):
+        for widget in (self.host_button, self.join_button, self.name_input, self.port_input):
+            widget.configure(state="disabled" if busy else "normal")
+        self.leave_button.configure(state="normal" if busy else "disabled")
+        for widget in (self.ready_button, self.ping_button):
+            widget.configure(state="normal" if connected else "disabled")
+
+    def settings(self):
+        try:
+            return validate_settings(self.name.get(), self.port.get())
+        except ValueError as exc:
+            messagebox.showerror("Settings", str(exc))
+            return None
+
+    def create(self):
+        settings = self.settings()
+        if settings is None:
+            return
+        name, port = settings
+        self.refresh_controls(True, False)
+        self.status.set("Starting local session…")
+        self.generation += 1
+        gen = self.generation
+        try:
+            self.host = subprocess.Popen(
+                [sys.executable, "-u", str(pathlib.Path(__file__).with_name("server.py")), "--port", str(port)],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except OSError as exc:
+            self.log(str(exc))
+            self.disconnect()
+            return
+        import threading
+        process = self.host
+        events = self.events = queue.Queue(maxsize=256)
+
+        def watch():
+            for line in process.stdout:
+                if " | local lobby | " in line:
+                    item = {"type": "host_ready", "name": name, "port": port, "generation": gen}
+                else:
+                    item = {"type": "host_log", "message": line.strip(), "generation": gen}
+                try:
+                    events.put_nowait(item)
+                except queue.Full:
+                    break
+            try:
+                events.put_nowait({"type": "host_exit", "generation": gen})
+            except queue.Full:
+                pass
+            process.stdout.close()
+        threading.Thread(target=watch, daemon=True).start()
+        self.root.after(5000, lambda: self.start_timeout(gen))
+
+    def start_timeout(self, gen):
+        if gen == self.generation and self.host is not None and self.connection is None:
+            self.log("Server startup timed out.")
+            self.disconnect()
+
+    def join(self):
+        settings = self.settings()
+        if settings is None:
+            return
+        self.generation += 1
+        self.events = queue.Queue(maxsize=256)
+        self.connect(*settings)
+
+    def connect(self, name, port):
+        self.status.set("Connecting to 127.0.0.1:" + str(port))
+        self.refresh_controls(True, False)
+        self.connection = LobbyConnection(self.events)
+        self.connection.start(name, port)
+        gen = self.generation
+        self.root.after(5000, lambda: self.handshake_timeout(gen))
+
+    def handshake_timeout(self, gen):
+        if gen == self.generation and self.connection is not None and self.player_id is None:
+            self.log("Handshake timed out.")
+            self.disconnect()
+
+    def send(self, message):
+        if self.connection is not None and not self.connection.send(message):
+            self.log("Connection unavailable.")
+
+    def toggle_ready(self):
+        self.send({"type": "ready", "value": not self.ready})
+
+    def disconnect(self):
+        self.generation += 1
+        if self.connection is not None:
+            self.connection.close()
+            self.connection = None
+        if self.host is not None:
+            process = self.host
+            self.host = None
+            if process.poll() is None:
+                process.terminate()
+            import threading
+            def reap():
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+            threading.Thread(target=reap, daemon=True).start()
+        self.events = queue.Queue(maxsize=256)
+        self.player_id = None
+        self.ready = False
+        self.table.delete(*self.table.get_children())
+        self.count.set("Participants 0 / 4")
+        self.status.set("Offline")
+        self.ready_button.configure(text="Ready")
+        self.refresh_controls(False, False)
+        self.log("Session closed.")
+
+    def poll(self):
+        for _ in range(50):
+            try:
+                event = self.events.get_nowait()
+            except queue.Empty:
+                break
+            kind = event.get("type")
+            if event.get("generation", self.generation) != self.generation:
+                continue
+            if kind == "host_ready":
+                self.log("Local server started.")
+                self.connect(event["name"], event["port"])
+            elif kind == "welcome":
+                self.player_id = event["id"]
+                self.status.set("Connected • Local session")
+                self.refresh_controls(True, True)
+                self.log(f"Connected as player #{self.player_id}.")
+            elif kind == "lobby":
+                self.table.delete(*self.table.get_children())
+                players = event["players"]
+                for player in players:
+                    own = player["id"] == self.player_id
+                    self.table.insert("", "end", values=(player["id"], player["name"] + (" (you)" if own else ""), "Ready" if player["ready"] else "Waiting"))
+                    if own:
+                        self.ready = player["ready"]
+                self.count.set(f"Participants {len(players)} / {event['capacity']}")
+                self.ready_button.configure(text="Not ready" if self.ready else "Ready")
+                self.log(f"Lobby updated: {len(players)} participant(s).")
+            elif kind in ("error", "transport_error", "host_log"):
+                self.log(event.get("message", "Unknown error"))
+            elif kind == "pong":
+                self.log("Server responded.")
+            elif kind in ("disconnected", "host_exit"):
+                self.disconnect()
+                break
+        self.root.after(100, self.poll)
+
+    def exit(self):
+        self.disconnect()
+        self.root.destroy()
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    Launcher(root)
+    root.mainloop()

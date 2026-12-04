@@ -4,7 +4,7 @@ import asyncio
 import json
 from dataclasses import dataclass
 
-VERSION = '0.1.0'
+VERSION = '0.2.0'
 LIMIT = 4096
 
 async def send(writer, data):
@@ -101,6 +101,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=27041)
     args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error('port must be 1-65535')
     try:
         asyncio.run(main(args.port))
     except KeyboardInterrupt:

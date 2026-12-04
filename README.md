@@ -1,23 +1,22 @@
-# COD4T 0.1.0 — Network Foundation
+# COD4T 0.2.0 — Cooperative Lobby
 
-Experimental cooperative project for Call of Duty 4: Modern Warfare (2007).
+Experimental local session prototype. No game integration or playable campaign yet.
 
-Независимый локальный прототип лобби, не игровой мод и не готовый кооператив. Не содержит файлов игры, не изменяет её и не подключается к движку IW3.
+## Windows / Python 3.10+
 
-## Запуск (Windows, Python 3.10+)
+Run `py -3 launcher.py` in the project directory (Tkinter is included in typical Windows Python installations). Choose a nickname and port, then click Create session. Open a second launcher on the same PC and click Join local session using the same port. Use Ready / Not ready and Check connection. Disconnect closes the connection; the launcher that created the session also stops its own server. No external dependencies.
 
-Откройте три окна командной строки в папке проекта:
+Console mode remains available:
+- `py -3 server.py`
+- `py -3 client.py Host`
+- `py -3 client.py Guest`
 
-1. `py -3 server.py`
-2. `py -3 client.py Host`
-3. `py -3 client.py Guest`
+Commands: ready, unready, ping, quit. Maximum four participants; protocol 0.2.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
 
-Команды клиентов: `ready`, `unready`, `ping`, `quit`. Сервер хранит список участников и статус готовности. Максимум четыре клиента. Для остановки сервера нажмите Ctrl+C. Прототип слушает только 127.0.0.1, доступен только на одном компьютере. Интернет и LAN пока не поддерживаются; не открывайте порт наружу.
+## Verification
 
-## Тесты
+Run `py -3 -m unittest -v` (five existing network tests and three settings tests). Graphical smoke test requires a desktop and must be performed separately. No executable build or release included.
 
-`py -3 -m unittest -v`
+## Scope
 
-## Следующие задачи
-
-Графическое лобби, журнал событий, версионирование протокола и отдельная проверка совместимости с движком. Пока нет загрузки уровней, игровых персонажей, синхронизации игрового мира или доступа к кампании. Поддержка конкретных изданий игры не подтверждена.
+Standalone graphical session manager, not an in-game interface. No original game assets, process injection, campaign synchronization or game launching. Compatibility with the IW3 engine is unverified.
