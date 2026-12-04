@@ -1,4 +1,4 @@
-# COD4T 0.7.0 — Cooperative Interface
+# COD4T 0.8.0 — Dedicated Server
 
 Experimental local session prototype. No game integration or playable campaign yet.
 
@@ -11,7 +11,11 @@ Console mode remains available:
 - `py -3 client.py Host`
 - `py -3 client.py Guest`
 
-Commands: ready, unready, ping, quit. Maximum four participants; protocol 0.7.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+Commands: ready, unready, ping, quit. Maximum four participants; protocol 0.8.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+
+## Dedicated local server
+
+Run `py -3 dedicated_server.py --config dedicated.example.json` in a separate terminal. In the launcher use Join local session, not Create session, with the matching port. The dedicated process remains running independently of the launcher. Settings include port, capacity (2–4) and log filename; bind is fixed at 127.0.0.1. Use the local terminal commands status, help and stop. Logs rotate at 256 KiB with two backups. No remote administration, LAN or Internet access. Ctrl+C or stop closes the listener and connected sockets. The launcher-owned server remains available with its default capacity of four.
 
 ## Shared session state
 
@@ -31,7 +35,7 @@ A standalone C++17 probe inspects installation metadata without launching or mod
 
 ## Verification
 
-Run `py -3 -m unittest -v` (five network tests, three settings tests, four marker tests, one scene integration test, four shared-session tests, four map tests and four preference tests). Graphical smoke test requires a desktop and must be performed separately. No executable build or release included.
+Run `py -3 -m unittest -v` (five network tests, three settings tests, four marker tests, one scene integration test, four shared-session tests, four map tests four preference tests and four dedicated-server tests). Graphical smoke test requires a desktop and must be performed separately. No executable build or release included.
 
 ## Scope
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 — Dedicated Server
+
+- Independent loopback-only dedicated server process for the abstract canvas.
+- Validated JSON settings: port, capacity (2–4), rotating log file.
+- Local console status/help/stop, connection counters and bounded shutdown.
+- Four additional tests; protocol 0.8.0.
+- No game runtime integration, remote administration or release build.
+
 ## 0.7.0 — Cooperative Interface
 
 - Seven tabs: Home, Lobby, Canvas, Maps, Settings, Diagnostics, Log.

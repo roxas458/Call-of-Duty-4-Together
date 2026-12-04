@@ -1,0 +1,5 @@
+{
+  "port": 27041,
+  "capacity": 4,
+  "log_file": "logs/dedicated.log"
+}

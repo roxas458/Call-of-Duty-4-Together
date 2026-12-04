@@ -8,7 +8,7 @@ from scene_state import Marker
 from session_state import SessionState
 from map_state import MapState
 
-VERSION = '0.7.0'
+VERSION = '0.8.0'
 LIMIT = 4096
 
 async def send(writer, data):
@@ -36,7 +36,10 @@ class Member:
     last_move: float = -1.0
 
 class Lobby:
-    def __init__(self):
+    def __init__(self, capacity=4):
+        if type(capacity) is not int or not 2 <= capacity <= 4:
+            raise ValueError('capacity must be 2–4')
+        self.capacity = capacity
         self.members = {}
         self.next_id = 1
         self.scene_revision = 0
@@ -45,7 +48,7 @@ class Lobby:
         self.lock = asyncio.Lock()
 
     def snapshot(self):
-        return {'type': 'lobby', 'players': [{'id': i, 'name': m.name, 'ready': m.ready} for i, m in self.members.items()], 'capacity': 4, 'session': self.session.snapshot(), 'map': self.maps.snapshot()}
+        return {'type': 'lobby', 'players': [{'id': i, 'name': m.name, 'ready': m.ready} for i, m in self.members.items()], 'capacity': self.capacity, 'session': self.session.snapshot(), 'map': self.maps.snapshot()}
 
     async def broadcast(self):
         self.session.revision += 1
@@ -90,7 +93,7 @@ class Lobby:
                 await send(writer, {'type': 'error', 'message': 'invalid name'})
                 return
             async with self.lock:
-                if len(self.members) >= 4:
+                if len(self.members) >= self.capacity:
                     await send(writer, {'type': 'error', 'message': 'lobby full'})
                     return
                 ident = self.next_id
