@@ -1,5 +1,7 @@
 # Validation checklist
 
+For 1.3.0, verify native capability/version mismatch handling, timeout, missing helper fallback, and CTest cross-language JSON exchange on synthetic fixtures. A compiled helper and Python 3.10+ are required for the conditional integration test.
+
 For 1.2.0, verify that the empty registry produces unknown_build for complete synthetic inventories, malformed registries fail closed, exact matching fingerprints never claim runtime compatibility, and the GUI displays the assessment. Real installation and manual GUI verification remain outstanding.
 
 Version 1.0.0 commit 31b0aa2bdc3a0e6ae90be927dca2e9cd7edd5e6e: [CI success](https://github.com/roxas458/Call-of-Duty-4-Together/actions/runs/47440880267). For 1.1.0, verify the installation inventory against synthetic fixtures and a user-selected legitimate installation; verify no files are modified and the export contains no installation path. Compatibility remains unverified.

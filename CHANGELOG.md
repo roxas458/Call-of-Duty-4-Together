@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 — Native Bridge Foundation
+
+- Versioned JSON capability and read-only inventory messages from the C++ probe.
+- Optional Python subprocess adapter, strict response checks, timeout and missing-helper handling.
+- GUI diagnostics and report include native status and available file-version resources.
+- Six Python regression tests, one native capability check and one conditional cross-language CTest integration check.
+- Protocol 1.3.0; no original game process integration or release binary.
+
 ## 1.2.0 — Engine Compatibility Layer
 
 - Diagnostic adapter interface and strictly validated, versioned inventory fingerprint registry (empty by default).

@@ -118,14 +118,38 @@ int self_test() {
     return 0;
 }
 
+void print_json_file(const char* name, const Report& r) {
+    std::cout << "{\"name\":\"" << name << "\",\"present\":" << (r.present ? "true" : "false")
+        << ",\"readable\":" << (r.readable ? "true" : "false")
+        << ",\"pe32\":" << (r.pe32 ? "true" : "false")
+        << ",\"bytes\":" << r.bytes << ",\"file_version\":\"" << r.version << "\"}";
+}
+
+int bridge_scan(const fs::path& dir) {
+    std::error_code ec;
+    if (!fs::is_directory(dir, ec) || ec) return 2;
+    const auto sp = inspect(dir / "iw3sp.exe");
+    const auto mp = inspect(dir / "iw3mp.exe");
+    std::cout << "{\"schema\":1,\"version\":\"1.3.0\",\"runtime_compatibility\":\"unverified\",\"files\":[";
+    print_json_file("iw3sp.exe", sp);
+    std::cout << ',';
+    print_json_file("iw3mp.exe", mp);
+    std::cout << "]}\n";
+    return 0;
+}
+
 int run(const fs::path& dir) {
+    if (dir == fs::path("--bridge-info")) {
+        std::cout << "{\"schema\":1,\"version\":\"1.3.0\",\"capability\":\"installation_metadata\"}\n";
+        return 0;
+    }
     if (dir == fs::path("--self-test")) return self_test();
     std::error_code ec;
     if (!fs::is_directory(dir, ec) || ec) {
         std::cerr << "Installation directory does not exist or is inaccessible.\n";
         return 2;
     }
-    std::cout << "COD4T 1.2.0 | read-only installation probe\n";
+    std::cout << "COD4T 1.3.0 | read-only installation probe\n";
     const auto sp = inspect(dir / "iw3sp.exe");
     const auto mp = inspect(dir / "iw3mp.exe");
     print("iw3sp.exe", sp);
@@ -140,8 +164,12 @@ int wmain(int argc, wchar_t** argv) {
 #else
 int main(int argc, char** argv) {
 #endif
+    if (argc == 3 && fs::path(argv[1]) == fs::path("--json")) {
+        try { return bridge_scan(fs::path(argv[2])); }
+        catch (const std::exception&) { return 2; }
+    }
     if (argc != 2) {
-        std::cerr << "Usage: cod4t_probe <installation-directory> | --self-test\n";
+        std::cerr << "Usage: cod4t_probe <installation-directory> | --self-test | --bridge-info | --json <directory>\n";
         return 2;
     }
     try { return run(fs::path(argv[1])); }
