@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0 — Stability & Testing
+
+- Strict JSON framing and preferences validation; preserve disconnect notification on full client event queue.
+- Automatic map confirmation timeout and console client acknowledgement.
+- Dedicated listener shutdown reordered to close active connections first.
+- Updated diagnostic version and MinGW Unicode entry point.
+- Four regression tests and cross-platform validation workflow; results must be checked separately.
+- No gameplay integration or release build.
+
 ## 0.8.0 — Dedicated Server
 
 - Independent loopback-only dedicated server process for the abstract canvas.

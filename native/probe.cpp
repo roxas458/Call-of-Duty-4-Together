@@ -125,7 +125,7 @@ int run(const fs::path& dir) {
         std::cerr << "Installation directory does not exist or is inaccessible.\n";
         return 2;
     }
-    std::cout << "COD4T 0.3.0 | read-only installation probe\n";
+    std::cout << "COD4T 0.9.0 | read-only installation probe\n";
     const auto sp = inspect(dir / "iw3sp.exe");
     const auto mp = inspect(dir / "iw3mp.exe");
     print("iw3sp.exe", sp);

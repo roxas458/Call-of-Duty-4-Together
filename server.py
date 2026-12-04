@@ -8,20 +8,26 @@ from scene_state import Marker
 from session_state import SessionState
 from map_state import MapState
 
-VERSION = '0.8.0'
+VERSION = '0.9.0'
 LIMIT = 4096
 
 async def send(writer, data):
     writer.write((json.dumps(data, ensure_ascii=False) + '\n').encode())
     await asyncio.wait_for(writer.drain(), 2)
 
+def reject_constant(value):
+    raise ValueError('nonfinite JSON value')
+
 async def receive(reader):
     raw = await reader.readline()
     if not raw:
         return None
-    if len(raw) > LIMIT:
+    if len(raw) > LIMIT or not raw.endswith(b'\n'):
         raise ValueError('message too large')
-    result = json.loads(raw)
+    try:
+        result = json.loads(raw.decode('utf-8'), parse_constant=reject_constant)
+    except (RecursionError, UnicodeError) as exc:
+        raise ValueError('invalid JSON frame') from exc
     if not isinstance(result, dict):
         raise ValueError('object required')
     return result
@@ -36,9 +42,13 @@ class Member:
     last_move: float = -1.0
 
 class Lobby:
-    def __init__(self, capacity=4):
+    def __init__(self, capacity=4, map_timeout=15.0):
         if type(capacity) is not int or not 2 <= capacity <= 4:
             raise ValueError('capacity must be 2–4')
+        if not 0 < map_timeout <= 120:
+            raise ValueError('invalid map timeout')
+        self.map_timeout = map_timeout
+        self.map_timer = None
         self.capacity = capacity
         self.members = {}
         self.next_id = 1
@@ -71,8 +81,28 @@ class Lobby:
                 except (OSError, asyncio.TimeoutError):
                     member.writer.close()
 
+    def stop_map_timer(self):
+        if self.map_timer is not None:
+            self.map_timer.cancel()
+            self.map_timer = None
+
+    async def expire_map(self, generation):
+        try:
+            await asyncio.sleep(self.map_timeout)
+            async with self.lock:
+                if self.maps.pending and self.maps.generation == generation:
+                    self.maps.cancel(self.session.host_id, self.session.host_id)
+                    await self.broadcast()
+                    await self.broadcast_scene()
+        except asyncio.CancelledError:
+            pass
+        finally:
+            if self.map_timer is asyncio.current_task():
+                self.map_timer = None
+
     def finish_map(self):
         if self.maps.finish_if_ready(self.members):
+            self.stop_map_timer()
             for member in self.members.values():
                 member.marker = Marker(seq=member.marker.seq)
                 member.last_move = -1.0
@@ -132,6 +162,8 @@ class Lobby:
                         else:
                             await self.broadcast()
                             await self.broadcast_scene()
+                            self.stop_map_timer()
+                            self.map_timer = asyncio.create_task(self.expire_map(self.maps.generation))
                     elif msg.get('type') == 'map_loaded':
                         error = self.maps.acknowledge(ident, msg.get('generation'), msg.get('fingerprint'), self.members)
                         if error:
@@ -147,6 +179,7 @@ class Lobby:
                             await send(writer, {'type': 'error', 'message': error})
                         else:
                             await self.broadcast()
+                            self.stop_map_timer()
                             await self.broadcast_scene()
                     elif msg.get('type') == 'observe':
                         self.members[ident].observing = True
@@ -174,14 +207,15 @@ class Lobby:
                     self.session.membership_changed(self.members)
                     if not self.members:
                         self.maps.reset()
+                        self.stop_map_timer()
                     changed = self.finish_map()
                     await self.broadcast()
                     if changed or (removed and removed.observing):
                         await self.broadcast_scene()
             writer.close()
             try:
-                await writer.wait_closed()
-            except OSError:
+                await asyncio.wait_for(writer.wait_closed(), 2)
+            except (OSError, asyncio.TimeoutError):
                 pass
 
 async def main(port):

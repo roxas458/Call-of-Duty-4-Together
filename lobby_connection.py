@@ -7,9 +7,13 @@ from server import VERSION, LIMIT
 
 
 def validate_settings(name, port):
+    if not isinstance(name, str):
+        raise ValueError('Name must be text.')
     name = name.strip()
     if not name or len(name) > 24 or not name.isprintable():
         raise ValueError("Name must contain 1–24 printable characters.")
+    if type(port) not in (int, str):
+        raise ValueError('Port must be an integer.')
     try:
         port = int(port)
     except (ValueError, TypeError):
@@ -73,7 +77,14 @@ class LobbyConnection:
         finally:
             with self.lock:
                 self.conn = None
-            self._emit({"type": "disconnected"})
+            try:
+                self.events.put_nowait({"type": "disconnected"})
+            except queue.Full:
+                try:
+                    self.events.get_nowait()
+                except queue.Empty:
+                    pass
+                self.events.put_nowait({"type": "disconnected"})
 
     def send(self, message):
         with self.lock:

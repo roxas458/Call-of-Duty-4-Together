@@ -1,4 +1,4 @@
-# COD4T 0.8.0 — Dedicated Server
+# COD4T 0.9.0 — Stability & Testing
 
 Experimental local session prototype. No game integration or playable campaign yet.
 
@@ -11,7 +11,7 @@ Console mode remains available:
 - `py -3 client.py Host`
 - `py -3 client.py Guest`
 
-Commands: ready, unready, ping, quit. Maximum four participants; protocol 0.8.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+Commands: ready, unready, ping, quit. Maximum four participants; protocol 0.9.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
 
 ## Dedicated local server
 
@@ -23,7 +23,7 @@ The first connected participant becomes the logical host. Only that participant 
 
 ## Abstract map synchronization
 
-The host can choose grid, garden or mosaic in the launcher. Every connected GUI client checks its local layout fingerprint and acknowledges the pending generation; the server commits only when all connected participants confirm. This confirms matching local layout metadata, not actual rendering success. A pending transition suspends marker updates and session phase changes; the host can cancel it. There is no automatic transition timeout. A disconnect removes that participant from the barrier, and a new connection joins the barrier. A committed map resets marker coordinates and ready flags, preserving movement sequence counters, and returns to waiting. The console client does not acknowledge maps automatically: use GUI clients or cancel the transition. Shapes are static decoration from the same deterministic layout registry, not physical or interactive objects. No original game maps are used.
+The host can choose grid, garden or mosaic in the launcher. Every connected GUI client checks its local layout fingerprint and acknowledges the pending generation; the server commits only when all connected participants confirm. This confirms matching local layout metadata, not actual rendering success. A pending transition suspends marker updates and session phase changes; the host can cancel it. An unconfirmed transition is automatically cancelled after 15 seconds. A disconnect removes that participant from the barrier, and a new connection joins the barrier. A committed map resets marker coordinates and ready flags, preserving movement sequence counters, and returns to waiting. The console client also acknowledges matching map metadata automatically. Shapes are static decoration from the same deterministic layout registry, not physical or interactive objects. No original game maps are used.
 
 ## Shared canvas demo
 
@@ -35,7 +35,7 @@ A standalone C++17 probe inspects installation metadata without launching or mod
 
 ## Verification
 
-Run `py -3 -m unittest -v` (five network tests, three settings tests, four marker tests, one scene integration test, four shared-session tests, four map tests four preference tests and four dedicated-server tests). Graphical smoke test requires a desktop and must be performed separately. No executable build or release included.
+Run `py -3 -m unittest discover -v` (33 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; no release artifact is published. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No executable build or release included.
 
 ## Scope
 

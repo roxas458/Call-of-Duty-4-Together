@@ -100,7 +100,6 @@ class Dedicated:
         self.stopping.set()
         if self.server:
             self.server.close()
-            await self.server.wait_closed()
         items = list(self.connections.items())
         for writer, _ in items:
             writer.close()
@@ -110,7 +109,13 @@ class Dedicated:
                 task.cancel()
             if pending:
                 await asyncio.gather(*pending, return_exceptions=True)
-        self.logger.info("Dedicated server stopped.")
+        self.lobby.stop_map_timer()
+        if self.server:
+            try:
+                await asyncio.wait_for(self.server.wait_closed(), 3)
+            except asyncio.TimeoutError:
+                self.logger.warning('Listener close timed out.')
+        self.logger.info('Dedicated server stopped.')
 
 async def run(config, logger, console=True):
     service = Dedicated(config, logger)
