@@ -1,4 +1,4 @@
-"""COD4T 0.2.0: local session manager, not an in-game launcher."""
+"""COD4T local session manager, not an in-game launcher."""
 import datetime
 import pathlib
 import queue
@@ -8,14 +8,15 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from lobby_connection import LobbyConnection, validate_settings
 from server import VERSION
+from session_state import THEMES
 
 
 class Launcher:
     def __init__(self, root):
         self.root = root
         root.title(f"COD4 Together | {VERSION}")
-        root.geometry("820x620")
-        root.minsize(630, 510)
+        root.geometry("820x720")
+        root.minsize(690, 650)
         self.events = queue.Queue(maxsize=256)
         self.connection = None
         self.host = None
@@ -26,6 +27,12 @@ class Launcher:
         self.port = tk.StringVar(value="27041")
         self.status = tk.StringVar(value="Offline")
         self.count = tk.StringVar(value="Participants 0 / 4")
+        self.session_title = tk.StringVar(value="Local session")
+        self.theme = tk.StringVar(value="forest")
+        self.phase_label = tk.StringVar(value="No session")
+        self.session = {}
+        self.session_revision = -1
+        self.players = []
         self.build()
         root.protocol("WM_DELETE_WINDOW", self.exit)
         root.after(100, self.poll)
@@ -76,6 +83,23 @@ class Launcher:
         self.ping_button = ttk.Button(actions, text="Check connection", command=lambda: self.send({"type": "ping"}))
         self.ready_button.pack(side="left", padx=(0, 6))
         self.ping_button.pack(side="left")
+        session_panel = ttk.Frame(outer)
+        session_panel.pack(fill="x", pady=(12, 0))
+        ttk.Label(session_panel, textvariable=self.phase_label).pack(anchor="w")
+        config = ttk.Frame(session_panel)
+        config.pack(fill="x", pady=4)
+        self.title_input = ttk.Entry(config, textvariable=self.session_title)
+        self.title_input.pack(side="left", fill="x", expand=True)
+        self.theme_input = ttk.Combobox(config, values=tuple(THEMES), textvariable=self.theme, width=11, state="readonly")
+        self.theme_input.pack(side="left", padx=5)
+        self.apply_button = ttk.Button(config, text="Apply", command=self.configure_session)
+        self.apply_button.pack(side="left")
+        phase_controls = ttk.Frame(session_panel)
+        phase_controls.pack(fill="x")
+        self.phase_button = ttk.Button(phase_controls, text="Start demo session", command=self.toggle_phase)
+        self.phase_button.pack(side="left", padx=(0, 6))
+        self.sync_button = ttk.Button(phase_controls, text="Refresh state", command=lambda: self.send({"type": "session_sync"}))
+        self.sync_button.pack(side="left")
         ttk.Label(outer, text="SESSION LOG").pack(anchor="w", pady=(14, 4))
         self.log_box = tk.Text(outer, height=6, bg=panel, fg=fg, relief="flat", state="disabled", wrap="word")
         self.log_box.pack(fill="both", expand=True)
@@ -95,6 +119,26 @@ class Launcher:
         self.leave_button.configure(state="normal" if busy else "disabled")
         for widget in (self.ready_button, self.ping_button):
             widget.configure(state="normal" if connected else "disabled")
+
+        self.refresh_session_controls(connected)
+
+    def refresh_session_controls(self, connected):
+        host = connected and self.player_id is not None and self.session.get("host_id") == self.player_id
+        waiting = self.session.get("phase") == "waiting"
+        active = self.session.get("phase") == "active"
+        can_start = len(self.players) >= 2 and all(p["ready"] for p in self.players)
+        self.title_input.configure(state="normal" if host and waiting else "disabled")
+        self.theme_input.configure(state="readonly" if host and waiting else "disabled")
+        self.apply_button.configure(state="normal" if host and waiting else "disabled")
+        self.phase_button.configure(text="Return to waiting" if active else "Start demo session",
+                                    state="normal" if host and (active or waiting and can_start) else "disabled")
+        self.sync_button.configure(state="normal" if connected else "disabled")
+
+    def configure_session(self):
+        self.send({"type": "session_config", "title": self.session_title.get(), "theme": self.theme.get()})
+
+    def toggle_phase(self):
+        self.send({"type": "session_phase", "phase": "waiting" if self.session.get("phase") == "active" else "active"})
 
     def settings(self):
         try:
@@ -197,6 +241,12 @@ class Launcher:
         self.events = queue.Queue(maxsize=256)
         self.player_id = None
         self.ready = False
+        self.session = {}
+        self.session_revision = -1
+        self.players = []
+        self.session_title.set("Local session")
+        self.theme.set("forest")
+        self.phase_label.set("No session")
         self.table.delete(*self.table.get_children())
         self.count.set("Participants 0 / 4")
         self.status.set("Offline")
@@ -222,15 +272,27 @@ class Launcher:
                 self.refresh_controls(True, True)
                 self.log(f"Connected as player #{self.player_id}.")
             elif kind == "lobby":
+                state = event["session"]
+                if state["revision"] < self.session_revision:
+                    continue
+                changed = (state.get("title"), state.get("theme")) != (self.session.get("title"), self.session.get("theme"))
+                self.session = state
+                self.session_revision = state["revision"]
+                if changed:
+                    self.session_title.set(state["title"])
+                    self.theme.set(state["theme"])
+                role = "Host" if state["host_id"] == self.player_id else "Guest"
+                self.phase_label.set(f'{state["phase"].upper()} | {role} | revision {self.session_revision}')
                 self.table.delete(*self.table.get_children())
-                players = event["players"]
+                players = self.players = event["players"]
                 for player in players:
                     own = player["id"] == self.player_id
-                    self.table.insert("", "end", values=(player["id"], player["name"] + (" (you)" if own else ""), "Ready" if player["ready"] else "Waiting"))
+                    self.table.insert("", "end", values=(player["id"], player["name"] + (" [Host]" if player["id"] == state["host_id"] else "") + (" (you)" if own else ""), "Ready" if player["ready"] else "Waiting"))
                     if own:
                         self.ready = player["ready"]
                 self.count.set(f"Participants {len(players)} / {event['capacity']}")
                 self.ready_button.configure(text="Not ready" if self.ready else "Ready")
+                self.refresh_session_controls(True)
                 self.log(f"Lobby updated: {len(players)} participant(s).")
             elif kind in ("error", "transport_error", "host_log"):
                 self.log(event.get("message", "Unknown error"))

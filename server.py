@@ -5,8 +5,9 @@ import json
 from dataclasses import dataclass, field
 import time
 from scene_state import Marker
+from session_state import SessionState
 
-VERSION = '0.4.0'
+VERSION = '0.5.0'
 LIMIT = 4096
 
 async def send(writer, data):
@@ -38,12 +39,14 @@ class Lobby:
         self.members = {}
         self.next_id = 1
         self.scene_revision = 0
+        self.session = SessionState()
         self.lock = asyncio.Lock()
 
     def snapshot(self):
-        return {'type': 'lobby', 'players': [{'id': i, 'name': m.name, 'ready': m.ready} for i, m in self.members.items()], 'capacity': 4}
+        return {'type': 'lobby', 'players': [{'id': i, 'name': m.name, 'ready': m.ready} for i, m in self.members.items()], 'capacity': 4, 'session': self.session.snapshot()}
 
     async def broadcast(self):
+        self.session.revision += 1
         snapshot = self.snapshot()
         for member in list(self.members.values()):
             try:
@@ -81,6 +84,7 @@ class Lobby:
                 ident = self.next_id
                 self.next_id += 1
                 self.members[ident] = Member(name.strip(), writer)
+                self.session.membership_changed(self.members)
                 await send(writer, {'type': 'welcome', 'id': ident, 'version': VERSION})
                 await self.broadcast()
             while True:
@@ -91,6 +95,20 @@ class Lobby:
                     if msg.get('type') == 'ready' and isinstance(msg.get('value'), bool):
                         self.members[ident].ready = msg['value']
                         await self.broadcast()
+                    elif msg.get('type') == 'session_config':
+                        error = self.session.configure(ident, msg)
+                        if error:
+                            await send(writer, {'type': 'error', 'message': error})
+                        else:
+                            await self.broadcast()
+                    elif msg.get('type') == 'session_phase':
+                        error = self.session.transition(ident, msg.get('phase'), self.members)
+                        if error:
+                            await send(writer, {'type': 'error', 'message': error})
+                        else:
+                            await self.broadcast()
+                    elif msg.get('type') == 'session_sync':
+                        await send(writer, self.snapshot())
                     elif msg.get('type') == 'observe':
                         self.members[ident].observing = True
                         await self.broadcast_scene()
@@ -112,6 +130,7 @@ class Lobby:
             if ident is not None:
                 async with self.lock:
                     removed = self.members.pop(ident, None)
+                    self.session.membership_changed(self.members)
                     await self.broadcast()
                     if removed and removed.observing:
                         await self.broadcast_scene()

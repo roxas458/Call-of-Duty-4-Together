@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 — Shared Session State
+
+- Revisioned server-owned title, canvas theme, host role and waiting/active phase.
+- Host-only settings and phase transitions; readiness validation and reset.
+- Logical host reassignment and full snapshot on join or explicit refresh.
+- Launcher session controls and shared canvas theme selection.
+- Three unit tests and one integration test added; protocol 0.5.0.
+- Local-only demo; no game integration, persistent identities, server migration or release build.
+
 ## 0.4.0 — Player Synchronization (abstract canvas)
 
 - Separate local 2D shared marker canvas and observer subscription.

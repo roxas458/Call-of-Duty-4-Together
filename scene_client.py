@@ -6,6 +6,7 @@ from tkinter import ttk
 from lobby_connection import LobbyConnection, validate_settings
 from scene_state import WIDTH, HEIGHT, interpolate, interpolate_angle
 from server import VERSION
+from session_state import THEMES
 
 COLORS = ("#79bdc7", "#dfb676", "#a9c49b", "#bb9bdb")
 
@@ -24,6 +25,8 @@ class Scene:
         self.targets = {}
         self.positions = {}
         self.keys = set()
+        self.theme = 'forest'
+        self.session_revision = -1
         bar = ttk.Frame(root, padding=8)
         bar.pack(fill="x")
         ttk.Label(bar, text="Name").pack(side="left")
@@ -75,6 +78,8 @@ class Scene:
         self.player_id = None
         self.revision = -1
         self.seq = 0
+        self.theme = 'forest'
+        self.session_revision = -1
         self.keys.clear()
         self.targets.clear()
         self.positions.clear()
@@ -94,6 +99,11 @@ class Scene:
                     self.conn.send({"type": "observe"})
                 self.status.set(f"Connected as #{self.player_id}")
                 self.canvas.focus_set()
+            elif kind == "lobby":
+                state = event["session"]
+                if state["revision"] >= self.session_revision:
+                    self.session_revision = state["revision"]
+                    self.theme = state["theme"]
             elif kind == "scene" and event["revision"] > self.revision:
                 self.revision = event["revision"]
                 self.targets = {m["id"]: m for m in event["markers"]}
@@ -117,8 +127,10 @@ class Scene:
 
     def render(self):
         self.canvas.delete("all")
+        background, grid = THEMES[self.theme]
+        self.canvas.configure(bg=background)
         for x in range(0, WIDTH, 40):
-            self.canvas.create_line(x, 0, x, HEIGHT, fill="#293833")
+            self.canvas.create_line(x, 0, x, HEIGHT, fill=grid)
         for y in range(0, HEIGHT, 40):
             self.canvas.create_line(0, y, WIDTH, y, fill="#293833")
         for ident, marker in self.targets.items():
