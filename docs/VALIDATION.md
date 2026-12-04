@@ -1,5 +1,7 @@
 # Validation checklist
 
+For 2.0.0 verify primary repair after backup recovery, retention of saved settings across an empty dedicated lobby, strict handshake behavior and Windows artifact packaging. Manual GUI and real installation checks remain required.
+
 For 1.9.0 verify opt-in settings snapshots, checksum rejection, valid backup fallback, unchanged write suppression, empty-lobby restore and restart. Windows archive includes the persistence module. Manual real installation validation remains outstanding.
 
 For 1.7.0 confirm all six matrix jobs and the Windows package job pass; download the ZIP artifact only after successful packaging. The extracted-package smoke test verifies the actual native helper on synthetic metadata. Manual desktop and real installation verification are still required.

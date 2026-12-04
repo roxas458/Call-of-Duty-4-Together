@@ -54,7 +54,7 @@ class Dedicated:
         self.store = SessionStore(session_file) if session_file is not None else None
         self.history = deque(maxlen=32)
         if self.store:
-            self.lobby.on_snapshot = self.autosave
+            self.lobby.on_snapshot = self.on_snapshot
         self.connections = {}
         self.accepted = 0
         self.finished = 0
@@ -87,6 +87,13 @@ class Dedicated:
             self.finished += 1
             self.history.append({'event':'closed','finished':self.finished})
             self.logger.info("Connection closed | total=%s", self.finished)
+
+    def on_snapshot(self):
+        if self.lobby.members:
+            self.autosave()
+        elif self.store and self.store.last is not None:
+            # Preserve the last saved settings when the last participant leaves.
+            restore(self.lobby,self.store.last)
 
     def autosave(self, force=False):
         if not self.store or not self.lobby.members:

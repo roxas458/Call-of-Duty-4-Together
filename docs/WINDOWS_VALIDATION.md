@@ -1,4 +1,4 @@
-# COD4T 1.7.0 — Windows validation package
+# COD4T 2.0.0 — Windows validation package
 
 The GitHub Actions Validation workflow builds the x64 read-only probe and packages it together with the Python launcher, dedicated server and diagnostic modules. Packaging runs only after the Python and native matrix jobs succeed. The archive is verified against its SHA-256 manifest and extracted for a synthetic diagnostic smoke test. It is an Actions artifact, not a GitHub Release.
 

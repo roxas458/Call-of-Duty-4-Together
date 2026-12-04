@@ -8,7 +8,7 @@ from scene_state import Marker
 from session_state import SessionState
 from map_state import MapState
 
-VERSION = '1.9.0'
+VERSION = '2.0.0'
 LIMIT = 4096
 
 async def send(writer, data):
@@ -63,9 +63,9 @@ class Lobby:
 
     async def broadcast(self):
         self.session.revision += 1
-        snapshot = self.snapshot()
-        if self.on_snapshot is not None and self.members:
+        if self.on_snapshot is not None:
             self.on_snapshot()
+        snapshot = self.snapshot()
         for member in list(self.members.values()):
             try:
                 await send(member.writer, snapshot)

@@ -83,7 +83,12 @@ class SessionStore:
 
     def save(self,state,force=False):
         if not force and state==self.last:
-            return False
+            try:
+                if read(self.path)==state:
+                    return False
+            except (OSError,ValueError,RecursionError):
+                pass
+            # A recovered backup or missing primary must be repaired.
         raw=encode(state)
         try:
             previous=read(self.path)

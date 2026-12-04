@@ -71,14 +71,14 @@ class Launcher:
         outer = ttk.Frame(self.root, padding=22)
         outer.pack(fill="both", expand=True)
         ttk.Label(outer, text="CALL OF DUTY 4  /  TOGETHER", font=("Segoe UI", 20, "bold"), foreground=accent).pack(anchor="w")
-        ttk.Label(outer, text=f"COOPERATIVE LOBBY  •  v{VERSION}  •  Local prototype").pack(anchor="w", pady=(3, 18))
+        ttk.Label(outer, text=f"NETWORK PROTOTYPE  •  v{VERSION}  •  Local diagnostics").pack(anchor="w", pady=(3, 18))
         self.tabs = ttk.Notebook(outer)
         self.tabs.pack(fill="both", expand=True)
         home,lobby,scene,maps_page,prefs_page,diagnostics,logs = [ttk.Frame(self.tabs,padding=14) for _ in range(7)]
         for page,title in zip((home,lobby,scene,maps_page,prefs_page,diagnostics,logs),("Home","Lobby","Canvas","Maps","Settings","Diagnostics","Log")):
             self.tabs.add(page,text=title)
         ttk.Label(home,text="LOCAL COOPERATIVE PROTOTYPE",font=("Segoe UI",18,"bold")).pack(anchor="w",pady=12)
-        ttk.Label(home,text="Up to four participants on one computer.\nThe original game is not launched or modified.").pack(anchor="w",pady=8)
+        ttk.Label(home,text="Up to four participants on one computer.\nLocal diagnostics and abstract shared canvas only.\nThe original game is not launched or modified.").pack(anchor="w",pady=8)
         ttk.Button(home,text="Open lobby",command=lambda:self.tabs.select(lobby)).pack(anchor="w",pady=5)
         ttk.Button(home,text="Installation diagnostics",command=lambda:self.tabs.select(diagnostics)).pack(anchor="w",pady=5)
         ttk.Label(home,textvariable=self.status).pack(anchor="w",pady=18)
@@ -165,6 +165,7 @@ class Launcher:
         self.export_button=ttk.Button(diagnostics,text="Export JSON report",command=self.export_inventory,state="disabled")
         self.export_button.pack(anchor="w",pady=5)
         self.inventory_result=None
+        self.scanned_folder=None
         self.inventory_queue=queue.Queue()
         self.diagnostic_result=tk.StringVar(value="No check performed.")
         report_frame=ttk.Frame(diagnostics)
@@ -190,6 +191,7 @@ class Launcher:
 
     def check_folder(self):
         folder=self.game_dir.get()
+        self.scanned_folder=pathlib.Path(folder).resolve() if folder else None
         self.inventory_result=None
         self.check_button.configure(state="disabled")
         self.export_button.configure(state="disabled")
@@ -228,7 +230,7 @@ class Launcher:
             if destination.suffix.lower()!=".json" or destination.exists():
                 raise ValueError("Choose a new JSON filename.")
             game=pathlib.Path(self.game_dir.get()).resolve()
-            if destination.is_relative_to(game):
+            if destination.is_relative_to(game) or (self.scanned_folder is not None and destination.is_relative_to(self.scanned_folder)):
                 raise ValueError("Save the report outside the game directory.")
             with destination.open("x",encoding="utf-8") as output:
                 json.dump(self.inventory_result,output,indent=2)
@@ -352,13 +354,7 @@ class Launcher:
         self.refresh_controls(True, False)
         self.connection = LobbyConnection(self.events)
         self.connection.start(name, port)
-        gen = self.generation
         # The transport owns its handshake deadline, including retries.
-
-    def handshake_timeout(self, gen):
-        if gen == self.generation and self.connection is not None and self.player_id is None:
-            self.log("Handshake timed out.")
-            self.disconnect()
 
     def send(self, message):
         if self.connection is not None and not self.connection.send(message):
@@ -447,12 +443,17 @@ class Launcher:
                 self.connect(event["name"], event["port"])
             elif kind == "welcome":
                 self.ever_connected = True
-                self.retry_count = 0
+                # Reset retry budget only after a stable connection.
+                gen = self.generation
+                def stable():
+                    if gen == self.generation and self.player_id is not None:
+                        self.retry_count = 0
+                self.root.after(10000,stable)
                 self.player_id = event["id"]
                 self.canvas_panel.ident = self.player_id
                 self.send({"type":"observe"})
-                self.status.set("Connected • Local session")
-                self.refresh_controls(True, True)
+                self.status.set("Connected • Synchronizing")
+                self.refresh_controls(True, False)
                 self.log(f"Connected as player #{self.player_id}.")
             elif kind == "lobby":
                 state = event["session"]
@@ -486,7 +487,8 @@ class Launcher:
                         self.send({"type": "map_loaded", "generation": generation, "fingerprint": fingerprint(pending)})
                 else:
                     self.map_status.set("Map: " + self.map_state["current"])
-                self.refresh_session_controls(True)
+                self.status.set("Connected • Local session")
+                self.refresh_controls(True, True)
                 self.log(f"Lobby updated: {len(players)} participant(s).")
             elif kind == "scene":
                 self.canvas_panel.snapshot(event)

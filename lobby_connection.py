@@ -4,7 +4,7 @@ import queue
 import socket
 import threading
 import time
-from server import VERSION, LIMIT
+from server import VERSION, LIMIT, reject_constant
 
 
 def validate_settings(name, port):
@@ -78,11 +78,15 @@ class LobbyConnection:
                         buffer = bytearray(remainder)
                         if len(raw) >= LIMIT:
                             raise ValueError("Oversized server response")
-                        msg = json.loads(raw)
+                        msg = json.loads(raw.decode('utf-8'),parse_constant=reject_constant)
                         if not isinstance(msg, dict):
                             raise ValueError("Invalid server response")
                         if msg.get("type") == "welcome":
+                            if welcomed or msg.get("version") != VERSION or type(msg.get("id")) is not int or msg["id"] <= 0:
+                                raise ValueError("Invalid welcome response.")
                             welcomed = True
+                        elif not welcomed and msg.get("type") != "error":
+                            raise ValueError("Unexpected response before welcome.")
                         if msg.get("type") == "pong" and "nonce" in msg:
                             latency = heartbeat.pong(msg["nonce"],time.monotonic())
                             if latency is not None:
@@ -91,7 +95,7 @@ class LobbyConnection:
                             self._emit(msg)
                     if len(buffer) >= LIMIT:
                         raise ValueError("Oversized server response")
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, RecursionError) as exc:
             if not self.stop_event.is_set():
                 self._emit({"type": "transport_error", "message": str(exc)})
         finally:

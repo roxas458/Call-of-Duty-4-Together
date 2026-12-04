@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0 — Prototype Stabilization
+
+- Retain dedicated saved settings when all participants leave; repair damaged or missing primary saves after backup recovery.
+- Strict JSON decoding and welcome validation; reconnect budget resets only after a stable interval.
+- Wait for a lobby snapshot before enabling session controls; prevent report export into the scanned installation directory even after the selection changes.
+- Three regression tests, updated documentation and Windows x64 artifact configuration.
+- Still a standalone local diagnostic/network prototype, not an integrated campaign mod.
+
 ## 1.9.0 — Session Persistence
 
 - Opt-in dedicated settings snapshots with schema and SHA-256 integrity check, atomic file replacement and previous valid backup.
