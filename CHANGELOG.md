@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — Native Engine Integration (foundation)
+
+- C++17 read-only installation metadata probe and CMake project.
+- Single-player and multiplayer executable presence, size, basic PE32 header, and Windows version resource reporting.
+- Synthetic fixture checks and CTest configuration.
+- Native developer documentation; protocol version bumped to 0.3.0.
+- No runtime integration, compiled release or verified engine compatibility.
+
 ## 0.2.0 — Cooperative Lobby
 
 - Graphical Tkinter local session manager with host/join controls.

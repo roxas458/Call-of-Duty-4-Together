@@ -4,7 +4,7 @@ import asyncio
 import json
 from dataclasses import dataclass
 
-VERSION = '0.2.0'
+VERSION = '0.3.0'
 LIMIT = 4096
 
 async def send(writer, data):
