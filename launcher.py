@@ -4,6 +4,8 @@ import pathlib
 import queue
 import subprocess
 import sys
+import threading
+import json
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 from lobby_connection import LobbyConnection, validate_settings
@@ -12,6 +14,7 @@ from session_state import THEMES
 from map_state import MAPS, fingerprint
 from app_settings import Preferences, load, save, default_path, inspect_folder
 from canvas_panel import CanvasPanel
+from installation import inventory, format_report
 
 
 class Launcher:
@@ -152,10 +155,15 @@ class Launcher:
         row.pack(fill="x")
         ttk.Entry(row,textvariable=self.game_dir).pack(side="left",fill="x",expand=True)
         ttk.Button(row,text="Browse",command=self.browse_folder).pack(side="left",padx=5)
-        ttk.Button(diagnostics,text="Check files",command=self.check_folder).pack(anchor="w",pady=10)
+        self.check_button=ttk.Button(diagnostics,text="Scan installation",command=self.check_folder)
+        self.check_button.pack(anchor="w",pady=10)
+        self.export_button=ttk.Button(diagnostics,text="Export JSON report",command=self.export_inventory,state="disabled")
+        self.export_button.pack(anchor="w",pady=5)
+        self.inventory_result=None
+        self.inventory_queue=queue.Queue()
         self.diagnostic_result=tk.StringVar(value="No check performed.")
         ttk.Label(diagnostics,textvariable=self.diagnostic_result,wraplength=640).pack(anchor="w",pady=8)
-        ttk.Label(diagnostics,text="Checks filenames and sizes only. The optional native probe remains separate.").pack(anchor="w",pady=8)
+        ttk.Label(diagnostics,text="Read-only file size, header and SHA-256 checks. No compatibility guarantee.").pack(anchor="w",pady=8)
 
     def browse_folder(self):
         folder=filedialog.askdirectory()
@@ -163,10 +171,49 @@ class Launcher:
             self.game_dir.set(folder)
 
     def check_folder(self):
+        folder=self.game_dir.get()
+        self.inventory_result=None
+        self.check_button.configure(state="disabled")
+        self.export_button.configure(state="disabled")
+        self.diagnostic_result.set("Scanning selected directory…")
+        def worker():
+            try:
+                self.inventory_queue.put((inventory(folder),None))
+            except (OSError,ValueError) as exc:
+                self.inventory_queue.put((None,str(exc)))
+        threading.Thread(target=worker,daemon=True).start()
+        self.root.after(100,self.poll_inventory)
+
+    def poll_inventory(self):
         try:
-            self.diagnostic_result.set(inspect_folder(self.game_dir.get()))
+            result,error=self.inventory_queue.get_nowait()
+        except queue.Empty:
+            self.root.after(100,self.poll_inventory)
+            return
+        self.inventory_result=result
+        self.check_button.configure(state="normal")
+        self.export_button.configure(state="normal" if result else "disabled")
+        self.diagnostic_result.set(error if error else format_report(result))
+
+    def export_inventory(self):
+        if self.inventory_result is None:
+            return
+        path=filedialog.asksaveasfilename(defaultextension=".json",filetypes=[("JSON report","*.json")],initialfile="cod4t-installation.json")
+        if not path:
+            return
+        # Avoid writing into the selected game folder or replacing a game file.
+        try:
+            destination=pathlib.Path(path).resolve()
+            if destination.suffix.lower()!=".json" or destination.exists():
+                raise ValueError("Choose a new JSON filename.")
+            game=pathlib.Path(self.game_dir.get()).resolve()
+            if destination.is_relative_to(game):
+                raise ValueError("Save the report outside the game directory.")
+            with destination.open("x",encoding="utf-8") as output:
+                json.dump(self.inventory_result,output,indent=2)
+            messagebox.showinfo("Diagnostics","Report exported locally.")
         except (OSError,ValueError) as exc:
-            self.diagnostic_result.set(str(exc))
+            messagebox.showerror("Diagnostics",str(exc))
 
     def save_preferences(self):
         try:

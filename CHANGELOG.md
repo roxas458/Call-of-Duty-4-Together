@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 — Installation & Compatibility
+
+- Read-only local installation inventory with bounded SHA-256 hashing and basic PE header indicators.
+- Background GUI scan and opt-in JSON export without full installation paths.
+- CLI inventory mode and five synthetic regression tests.
+- Protocol and native banner updated to 1.1.0; 1.0.0 CI success recorded.
+- No verified game runtime integration or compatible-build allowlist.
+
 ## 1.0.0 — Cooperative Prototype Release (source)
 
 - Unified version 1.0.0 across local protocol, CMake and native diagnostic banner.

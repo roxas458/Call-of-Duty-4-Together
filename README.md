@@ -1,4 +1,4 @@
-# COD4T 1.0.0 — Cooperative Prototype Release
+# COD4T 1.1.0 — Installation & Compatibility
 
 Source distribution of the experimental local session prototype. Not a playable campaign mod. No game integration, original game files, or compiled executable included.
 
@@ -6,14 +6,14 @@ Source distribution of the experimental local session prototype. Not a playable 
 
 Extract the source archive into a separate directory. Double-click `Start-COD4T.cmd` to launch the GUI (requires Python with Tkinter), or use the commands below. `Start-Dedicated.cmd` starts the independent local server with the example configuration. Neither script launches or modifies the original game.
 
-Run `py -3 launcher.py` in the project directory (Tkinter is included in typical Windows Python installations). Open the Lobby tab, choose a nickname and port, then click Create session. The Canvas tab uses the same connection and participant ID. Maps contains host controls and layout status. Settings saves local preferences to ~/.cod4t/preferences.json; palette changes apply on restart. Diagnostics checks selected folder for executable filenames and sizes only, without invoking the optional C++ probe. Log shows network events. Open a second launcher on the same PC and click Join local session using the same port. Use Ready / Not ready and Check connection. Disconnect closes the connection; the launcher that created the session also stops its own server. No external dependencies.
+Run `py -3 launcher.py` in the project directory (Tkinter is included in typical Windows Python installations). Open the Lobby tab, choose a nickname and port, then click Create session. The Canvas tab uses the same connection and participant ID. Maps contains host controls and layout status. Settings saves local preferences to ~/.cod4t/preferences.json; palette changes apply on restart. Diagnostics scans selected files read-only in a background thread, reports header architecture, size and SHA-256, and exports path-free JSON outside the game directory. Log shows network events. Open a second launcher on the same PC and click Join local session using the same port. Use Ready / Not ready and Check connection. Disconnect closes the connection; the launcher that created the session also stops its own server. No external dependencies.
 
 Console mode remains available:
 - `py -3 server.py`
 - `py -3 client.py Host`
 - `py -3 client.py Guest`
 
-Commands: ready, unready, ping, quit. Maximum four participants; protocol 1.0.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+Commands: ready, unready, ping, quit. Maximum four participants; protocol 1.1.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
 
 ## Dedicated local server
 
@@ -31,13 +31,17 @@ The host can choose grid, garden or mosaic in the launcher. Every connected GUI 
 
 Start `py -3 server.py`, then open two instances of `py -3 scene_client.py` on the same PC. Choose different names and the same port, join, click the canvas and use arrow keys to move colored markers. The server validates movement increments and sequence numbers, caps update frequency, and sends revisioned snapshots to subscribed clients. Clients smooth positions and angles; no game world or game process is used. Each demo participant consumes one of four lobby slots. The standalone demo remains available, but the integrated Canvas tab shares the launcher's existing participant slot.
 
+## Installation inventory
+
+Run `py -3 installation.py "C:\\Games\\Call of Duty 4" --json` or use the Diagnostics tab. The inventory includes expected file/directory names, sizes, basic PE header indicators and SHA-256 fingerprints (up to 256 MiB per file). It does not contain the installation path or upload data. No supported-build fingerprint list exists yet; a valid header does not prove authenticity or compatibility.
+
 ## Native diagnostic foundation
 
 A standalone C++17 probe inspects installation metadata without launching or modifying the game. It reports file presence, size, basic executable header and Windows version resource. A positive result is not proof of compatibility. See [native documentation](docs/NATIVE.md) for optional developer build and checks. No executable is bundled.
 
 ## Verification
 
-Run `py -3 -m unittest discover -v` (33 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; no compiled release artifact is published. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No executable included. Previous version 0.9.0 passed all six CI jobs; the 1.0.0 commit must be verified separately.
+Run `py -3 -m unittest discover -v` (38 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; no compiled release artifact is published. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No executable included. Version 1.0.0 CI run 47440880267 succeeded. Validate 1.1.0 independently.
 
 ## Release notes
 

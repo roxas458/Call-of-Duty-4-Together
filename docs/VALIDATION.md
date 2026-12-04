@@ -1,5 +1,7 @@
 # Validation checklist
 
+Version 1.0.0 commit 31b0aa2bdc3a0e6ae90be927dca2e9cd7edd5e6e: [CI success](https://github.com/roxas458/Call-of-Duty-4-Together/actions/runs/47440880267). For 1.1.0, verify the installation inventory against synthetic fixtures and a user-selected legitimate installation; verify no files are modified and the export contains no installation path. Compatibility remains unverified.
+
 Previous commit 90fa4932b1049d9b8f6fa5439b2fe13f74787cc8 (0.9.0): all six jobs passed in [GitHub Actions run 47440448489](https://github.com/roxas458/Call-of-Duty-4-Together/actions/runs/47440448489). This does not certify a later commit or the graphical application.
 
 - Run Python unittest discovery; record failures, not just test count.
