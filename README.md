@@ -1,4 +1,4 @@
-# COD4T 1.1.0 — Installation & Compatibility
+# COD4T 1.2.0 — Engine Compatibility Layer
 
 Source distribution of the experimental local session prototype. Not a playable campaign mod. No game integration, original game files, or compiled executable included.
 
@@ -13,7 +13,7 @@ Console mode remains available:
 - `py -3 client.py Host`
 - `py -3 client.py Guest`
 
-Commands: ready, unready, ping, quit. Maximum four participants; protocol 1.1.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+Commands: ready, unready, ping, quit. Maximum four participants; protocol 1.2.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
 
 ## Dedicated local server
 
@@ -33,7 +33,11 @@ Start `py -3 server.py`, then open two instances of `py -3 scene_client.py` on t
 
 ## Installation inventory
 
-Run `py -3 installation.py "C:\\Games\\Call of Duty 4" --json` or use the Diagnostics tab. The inventory includes expected file/directory names, sizes, basic PE header indicators and SHA-256 fingerprints (up to 256 MiB per file). It does not contain the installation path or upload data. No supported-build fingerprint list exists yet; a valid header does not prove authenticity or compatibility.
+Run `py -3 installation.py "C:\\Games\\Call of Duty 4" --json` or use the Diagnostics tab. The inventory includes expected file/directory names, sizes, basic PE header indicators and SHA-256 fingerprints (up to 256 MiB per file). It does not contain the installation path or upload data. A versioned registry now supports exact inventory matching, but ships empty. No game build is verified. A valid header or matching fingerprints do not prove runtime compatibility.
+
+## Compatibility layer
+
+The GUI uses a read-only DiagnosticAdapter and a strictly validated local compatibility_registry.json. The assessment distinguishes incomplete inventories, unexpected headers, unknown builds, inventory matches and unavailable registries. No assessment claims runtime compatibility. See [compatibility documentation](docs/COMPATIBILITY.md).
 
 ## Native diagnostic foundation
 
@@ -41,7 +45,7 @@ A standalone C++17 probe inspects installation metadata without launching or mod
 
 ## Verification
 
-Run `py -3 -m unittest discover -v` (38 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; no compiled release artifact is published. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No executable included. Version 1.0.0 CI run 47440880267 succeeded. Validate 1.1.0 independently.
+Run `py -3 -m unittest discover -v` (45 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; no compiled release artifact is published. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No executable included. Version 1.0.0 CI run 47440880267 succeeded. Validate 1.2.0 independently.
 
 ## Release notes
 

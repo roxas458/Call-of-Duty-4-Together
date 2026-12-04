@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 — Engine Compatibility Layer
+
+- Diagnostic adapter interface and strictly validated, versioned inventory fingerprint registry (empty by default).
+- Fail-closed assessment of incomplete, unknown, malformed or matching inventories.
+- GUI and JSON report show assessment without claiming runtime compatibility.
+- Seven synthetic regression tests; protocol and native version 1.2.0.
+- No engine runtime adapter, game integration or verified game profiles.
+
 ## 1.1.0 — Installation & Compatibility
 
 - Read-only local installation inventory with bounded SHA-256 hashing and basic PE header indicators.

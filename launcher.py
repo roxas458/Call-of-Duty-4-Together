@@ -14,7 +14,7 @@ from session_state import THEMES
 from map_state import MAPS, fingerprint
 from app_settings import Preferences, load, save, default_path, inspect_folder
 from canvas_panel import CanvasPanel
-from installation import inventory, format_report
+from compatibility import inspect_installation, format_assessment
 
 
 class Launcher:
@@ -163,7 +163,7 @@ class Launcher:
         self.inventory_queue=queue.Queue()
         self.diagnostic_result=tk.StringVar(value="No check performed.")
         ttk.Label(diagnostics,textvariable=self.diagnostic_result,wraplength=640).pack(anchor="w",pady=8)
-        ttk.Label(diagnostics,text="Read-only file size, header and SHA-256 checks. No compatibility guarantee.").pack(anchor="w",pady=8)
+        ttk.Label(diagnostics,text="Read-only inventory and profile matching. Runtime compatibility is unverified.").pack(anchor="w",pady=8)
 
     def browse_folder(self):
         folder=filedialog.askdirectory()
@@ -178,7 +178,7 @@ class Launcher:
         self.diagnostic_result.set("Scanning selected directory…")
         def worker():
             try:
-                self.inventory_queue.put((inventory(folder),None))
+                self.inventory_queue.put((inspect_installation(folder),None))
             except (OSError,ValueError) as exc:
                 self.inventory_queue.put((None,str(exc)))
         threading.Thread(target=worker,daemon=True).start()
@@ -193,7 +193,7 @@ class Launcher:
         self.inventory_result=result
         self.check_button.configure(state="normal")
         self.export_button.configure(state="normal" if result else "disabled")
-        self.diagnostic_result.set(error if error else format_report(result))
+        self.diagnostic_result.set(error if error else format_assessment(result))
 
     def export_inventory(self):
         if self.inventory_result is None:
