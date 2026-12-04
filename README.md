@@ -1,8 +1,10 @@
-# COD4T 0.9.0 — Stability & Testing
+# COD4T 1.0.0 — Cooperative Prototype Release
 
-Experimental local session prototype. No game integration or playable campaign yet.
+Source distribution of the experimental local session prototype. Not a playable campaign mod. No game integration, original game files, or compiled executable included.
 
 ## Windows / Python 3.10+
+
+Extract the source archive into a separate directory. Double-click `Start-COD4T.cmd` to launch the GUI (requires Python with Tkinter), or use the commands below. `Start-Dedicated.cmd` starts the independent local server with the example configuration. Neither script launches or modifies the original game.
 
 Run `py -3 launcher.py` in the project directory (Tkinter is included in typical Windows Python installations). Open the Lobby tab, choose a nickname and port, then click Create session. The Canvas tab uses the same connection and participant ID. Maps contains host controls and layout status. Settings saves local preferences to ~/.cod4t/preferences.json; palette changes apply on restart. Diagnostics checks selected folder for executable filenames and sizes only, without invoking the optional C++ probe. Log shows network events. Open a second launcher on the same PC and click Join local session using the same port. Use Ready / Not ready and Check connection. Disconnect closes the connection; the launcher that created the session also stops its own server. No external dependencies.
 
@@ -11,7 +13,7 @@ Console mode remains available:
 - `py -3 client.py Host`
 - `py -3 client.py Guest`
 
-Commands: ready, unready, ping, quit. Maximum four participants; protocol 0.9.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+Commands: ready, unready, ping, quit. Maximum four participants; protocol 1.0.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
 
 ## Dedicated local server
 
@@ -35,7 +37,11 @@ A standalone C++17 probe inspects installation metadata without launching or mod
 
 ## Verification
 
-Run `py -3 -m unittest discover -v` (33 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; no release artifact is published. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No executable build or release included.
+Run `py -3 -m unittest discover -v` (33 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; no compiled release artifact is published. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No executable included. Previous version 0.9.0 passed all six CI jobs; the 1.0.0 commit must be verified separately.
+
+## Release notes
+
+See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the first source-only prototype release and its limitations.
 
 ## Scope
 

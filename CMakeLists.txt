@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(COD4T VERSION 0.9.0 LANGUAGES CXX)
+project(COD4T VERSION 1.0.0 LANGUAGES CXX)
 add_executable(cod4t_probe native/probe.cpp)
 target_compile_features(cod4t_probe PRIVATE cxx_std_17)
 if(WIN32)

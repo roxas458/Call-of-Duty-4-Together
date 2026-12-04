@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 — Cooperative Prototype Release (source)
+
+- Unified version 1.0.0 across local protocol, CMake and native diagnostic banner.
+- Windows start scripts for GUI and local dedicated server.
+- First source release documentation, installation steps and known limitations.
+- Previous 0.9.0 CI completed successfully in all six configurations; 1.0.0 validation pending at the time of commit.
+- No game integration, compiled release binary, LAN or Internet support.
+
 ## 0.9.0 — Stability & Testing
 
 - Strict JSON framing and preferences validation; preserve disconnect notification on full client event queue.
