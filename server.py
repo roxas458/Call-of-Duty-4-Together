@@ -6,8 +6,9 @@ from dataclasses import dataclass, field
 import time
 from scene_state import Marker
 from session_state import SessionState
+from map_state import MapState
 
-VERSION = '0.5.0'
+VERSION = '0.6.0'
 LIMIT = 4096
 
 async def send(writer, data):
@@ -40,10 +41,11 @@ class Lobby:
         self.next_id = 1
         self.scene_revision = 0
         self.session = SessionState()
+        self.maps = MapState()
         self.lock = asyncio.Lock()
 
     def snapshot(self):
-        return {'type': 'lobby', 'players': [{'id': i, 'name': m.name, 'ready': m.ready} for i, m in self.members.items()], 'capacity': 4, 'session': self.session.snapshot()}
+        return {'type': 'lobby', 'players': [{'id': i, 'name': m.name, 'ready': m.ready} for i, m in self.members.items()], 'capacity': 4, 'session': self.session.snapshot(), 'map': self.maps.snapshot()}
 
     async def broadcast(self):
         self.session.revision += 1
@@ -56,7 +58,7 @@ class Lobby:
 
     async def broadcast_scene(self):
         self.scene_revision += 1
-        snapshot = {'type': 'scene', 'revision': self.scene_revision,
+        snapshot = {'type': 'scene', 'revision': self.scene_revision, 'map_id': self.maps.current, 'map_generation': self.maps.generation,
                     'markers': [m.marker.snapshot(i, m.name) for i, m in self.members.items()
                                 if m.observing]}
         for member in list(self.members.values()):
@@ -65,6 +67,16 @@ class Lobby:
                     await send(member.writer, snapshot)
                 except (OSError, asyncio.TimeoutError):
                     member.writer.close()
+
+    def finish_map(self):
+        if self.maps.finish_if_ready(self.members):
+            for member in self.members.values():
+                member.marker = Marker(seq=member.marker.seq)
+                member.last_move = -1.0
+                member.ready = False
+            self.session.phase = 'waiting'
+            return True
+        return False
 
     async def handle(self, reader, writer):
         ident = None
@@ -102,20 +114,46 @@ class Lobby:
                         else:
                             await self.broadcast()
                     elif msg.get('type') == 'session_phase':
-                        error = self.session.transition(ident, msg.get('phase'), self.members)
+                        error = ('map transition pending' if self.maps.pending else
+                                 self.session.transition(ident, msg.get('phase'), self.members))
                         if error:
                             await send(writer, {'type': 'error', 'message': error})
                         else:
                             await self.broadcast()
                     elif msg.get('type') == 'session_sync':
                         await send(writer, self.snapshot())
+                    elif msg.get('type') == 'map_select':
+                        error = self.maps.select(ident, self.session.host_id, msg.get('map_id'))
+                        if error:
+                            await send(writer, {'type': 'error', 'message': error})
+                        else:
+                            await self.broadcast()
+                            await self.broadcast_scene()
+                    elif msg.get('type') == 'map_loaded':
+                        error = self.maps.acknowledge(ident, msg.get('generation'), msg.get('fingerprint'), self.members)
+                        if error:
+                            await send(writer, {'type': 'error', 'message': error})
+                        else:
+                            changed = self.finish_map()
+                            await self.broadcast()
+                            if changed:
+                                await self.broadcast_scene()
+                    elif msg.get('type') == 'map_cancel':
+                        error = self.maps.cancel(ident, self.session.host_id)
+                        if error:
+                            await send(writer, {'type': 'error', 'message': error})
+                        else:
+                            await self.broadcast()
+                            await self.broadcast_scene()
                     elif msg.get('type') == 'observe':
                         self.members[ident].observing = True
                         await self.broadcast_scene()
                     elif msg.get('type') == 'marker_move':
                         member = self.members[ident]
                         now = time.monotonic()
-                        if member.observing and now - member.last_move >= 0.05 and member.marker.apply(msg):
+                        if (member.observing and self.maps.pending is None and
+                                type(msg.get('map_generation')) is int and msg['map_generation'] == self.maps.generation and
+                                now - member.last_move >= 0.05 and member.marker.apply(msg)):
                             member.last_move = now
                             await self.broadcast_scene()
                         else:
@@ -131,8 +169,11 @@ class Lobby:
                 async with self.lock:
                     removed = self.members.pop(ident, None)
                     self.session.membership_changed(self.members)
+                    if not self.members:
+                        self.maps.reset()
+                    changed = self.finish_map()
                     await self.broadcast()
-                    if removed and removed.observing:
+                    if changed or (removed and removed.observing):
                         await self.broadcast_scene()
             writer.close()
             try:

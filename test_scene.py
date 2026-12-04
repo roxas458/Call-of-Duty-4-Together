@@ -51,7 +51,7 @@ class SceneIntegrationTests(unittest.IsolatedAsyncioTestCase):
             first = await read(r1)
             self.assertEqual(len(first["markers"]), 2)
             self.assertEqual(first, await read(r2))
-            await send(w2, {"type": "marker_move", "seq": 1, "dx": 1, "dy": 0})
+            await send(w2, {"type": "marker_move", "map_generation": 0, "seq": 1, "dx": 1, "dy": 0})
             moved = await read(r1)
             self.assertEqual(moved, await read(r2))
             self.assertGreater(moved["revision"], first["revision"])

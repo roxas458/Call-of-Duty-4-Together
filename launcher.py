@@ -9,13 +9,14 @@ from tkinter import ttk, messagebox
 from lobby_connection import LobbyConnection, validate_settings
 from server import VERSION
 from session_state import THEMES
+from map_state import MAPS, fingerprint
 
 
 class Launcher:
     def __init__(self, root):
         self.root = root
         root.title(f"COD4 Together | {VERSION}")
-        root.geometry("820x720")
+        root.geometry("820x780")
         root.minsize(690, 650)
         self.events = queue.Queue(maxsize=256)
         self.connection = None
@@ -33,6 +34,10 @@ class Launcher:
         self.session = {}
         self.session_revision = -1
         self.players = []
+        self.map_state = {}
+        self.map_choice = tk.StringVar(value='grid')
+        self.map_status = tk.StringVar(value='Map: —')
+        self.acked_generation = -1
         self.build()
         root.protocol("WM_DELETE_WINDOW", self.exit)
         root.after(100, self.poll)
@@ -100,6 +105,15 @@ class Launcher:
         self.phase_button.pack(side="left", padx=(0, 6))
         self.sync_button = ttk.Button(phase_controls, text="Refresh state", command=lambda: self.send({"type": "session_sync"}))
         self.sync_button.pack(side="left")
+        maps = ttk.Frame(session_panel)
+        maps.pack(fill="x", pady=6)
+        self.map_input = ttk.Combobox(maps, values=tuple(MAPS), textvariable=self.map_choice, width=12, state="readonly")
+        self.map_input.pack(side="left")
+        self.map_button = ttk.Button(maps, text="Change map", command=lambda: self.send({"type": "map_select", "map_id": self.map_choice.get()}))
+        self.map_button.pack(side="left", padx=5)
+        self.cancel_button = ttk.Button(maps, text="Cancel transition", command=lambda: self.send({"type": "map_cancel"}))
+        self.cancel_button.pack(side="left")
+        ttk.Label(session_panel, textvariable=self.map_status).pack(anchor="w")
         ttk.Label(outer, text="SESSION LOG").pack(anchor="w", pady=(14, 4))
         self.log_box = tk.Text(outer, height=6, bg=panel, fg=fg, relief="flat", state="disabled", wrap="word")
         self.log_box.pack(fill="both", expand=True)
@@ -133,6 +147,12 @@ class Launcher:
         self.phase_button.configure(text="Return to waiting" if active else "Start demo session",
                                     state="normal" if host and (active or waiting and can_start) else "disabled")
         self.sync_button.configure(state="normal" if connected else "disabled")
+        pending = self.map_state.get("pending")
+        self.map_input.configure(state="readonly" if host and not pending else "disabled")
+        self.map_button.configure(state="normal" if host and not pending else "disabled")
+        self.cancel_button.configure(state="normal" if host and pending else "disabled")
+        if pending:
+            self.phase_button.configure(state="disabled")
 
     def configure_session(self):
         self.send({"type": "session_config", "title": self.session_title.get(), "theme": self.theme.get()})
@@ -244,6 +264,10 @@ class Launcher:
         self.session = {}
         self.session_revision = -1
         self.players = []
+        self.map_state = {}
+        self.acked_generation = -1
+        self.map_choice.set("grid")
+        self.map_status.set("Map: —")
         self.session_title.set("Local session")
         self.theme.set("forest")
         self.phase_label.set("No session")
@@ -292,6 +316,16 @@ class Launcher:
                         self.ready = player["ready"]
                 self.count.set(f"Participants {len(players)} / {event['capacity']}")
                 self.ready_button.configure(text="Not ready" if self.ready else "Ready")
+                self.map_state = event["map"]
+                pending = self.map_state["pending"]
+                generation = self.map_state["generation"]
+                if pending:
+                    self.map_status.set(f'Loading {pending}: {len(self.map_state["loaded"])}/{len(players)} confirmed')
+                    if generation != self.acked_generation and pending in MAPS and fingerprint(pending) == self.map_state["fingerprint"]:
+                        self.acked_generation = generation
+                        self.send({"type": "map_loaded", "generation": generation, "fingerprint": fingerprint(pending)})
+                else:
+                    self.map_status.set("Map: " + self.map_state["current"])
                 self.refresh_session_controls(True)
                 self.log(f"Lobby updated: {len(players)} participant(s).")
             elif kind in ("error", "transport_error", "host_log"):

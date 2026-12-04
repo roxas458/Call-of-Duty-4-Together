@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 — Map Synchronization
+
+- Three deterministic abstract canvas layouts and shared decorative geometry.
+- Host-only map selection, generation and layout fingerprint confirmation barrier.
+- Cancellation, membership changes and coordinate reset on committed transition.
+- GUI controls and four additional tests; protocol 0.6.0.
+- Local-only prototype; no original game map loading or release build.
+
 ## 0.5.0 — Shared Session State
 
 - Revisioned server-owned title, canvas theme, host role and waiting/active phase.

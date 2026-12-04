@@ -7,6 +7,7 @@ from lobby_connection import LobbyConnection, validate_settings
 from scene_state import WIDTH, HEIGHT, interpolate, interpolate_angle
 from server import VERSION
 from session_state import THEMES
+from map_state import MAPS, fingerprint
 
 COLORS = ("#79bdc7", "#dfb676", "#a9c49b", "#bb9bdb")
 
@@ -27,6 +28,10 @@ class Scene:
         self.keys = set()
         self.theme = 'forest'
         self.session_revision = -1
+        self.map_id = 'grid'
+        self.map_generation = 0
+        self.pending_map = None
+        self.acked_generation = -1
         bar = ttk.Frame(root, padding=8)
         bar.pack(fill="x")
         ttk.Label(bar, text="Name").pack(side="left")
@@ -80,6 +85,10 @@ class Scene:
         self.seq = 0
         self.theme = 'forest'
         self.session_revision = -1
+        self.map_id = 'grid'
+        self.map_generation = 0
+        self.pending_map = None
+        self.acked_generation = -1
         self.keys.clear()
         self.targets.clear()
         self.positions.clear()
@@ -104,11 +113,24 @@ class Scene:
                 if state["revision"] >= self.session_revision:
                     self.session_revision = state["revision"]
                     self.theme = state["theme"]
-            elif kind == "scene" and event["revision"] > self.revision:
+                    info = event["map"]
+                    if info["current"] != self.map_id or info["generation"] != self.map_generation:
+                        self.targets.clear()
+                        self.positions.clear()
+                    self.map_id = info["current"]
+                    self.map_generation = info["generation"]
+                    self.pending_map = info["pending"]
+                    if self.pending_map and self.acked_generation != self.map_generation:
+                        if self.pending_map in MAPS and fingerprint(self.pending_map) == info["fingerprint"]:
+                            self.acked_generation = self.map_generation
+                            self.conn.send({"type": "map_loaded", "generation": self.map_generation, "fingerprint": fingerprint(self.pending_map)})
+                    if self.pending_map:
+                        self.status.set("Loading " + self.pending_map)
+            elif kind == "scene" and event["revision"] > self.revision and event["map_generation"] == self.map_generation and event["map_id"] == self.map_id:
                 self.revision = event["revision"]
                 self.targets = {m["id"]: m for m in event["markers"]}
                 self.positions = {i: p for i, p in self.positions.items() if i in self.targets}
-                self.status.set(f"Connected • {len(self.targets)} markers • revision {self.revision}")
+                self.status.set(f"Loading {self.pending_map}" if self.pending_map else f"{self.map_id} • {len(self.targets)} markers • revision {self.revision}")
             elif kind in ("error", "transport_error"):
                 self.status.set(event.get("message", "Connection error"))
             elif kind == "disconnected":
@@ -117,12 +139,12 @@ class Scene:
         self.root.after(50, self.poll)
 
     def move(self):
-        if self.conn and self.player_id is not None and self.canvas.focus_get() == self.canvas:
+        if self.conn and self.player_id is not None and self.pending_map is None and self.canvas.focus_get() == self.canvas:
             dx = int("Right" in self.keys) - int("Left" in self.keys)
             dy = int("Down" in self.keys) - int("Up" in self.keys)
             if dx or dy:
                 self.seq += 1
-                self.conn.send({"type": "marker_move", "dx": dx, "dy": dy, "seq": self.seq})
+                self.conn.send({"type": "marker_move", "dx": dx, "dy": dy, "seq": self.seq, "map_generation": self.map_generation})
         self.root.after(100, self.move)
 
     def render(self):
@@ -132,7 +154,9 @@ class Scene:
         for x in range(0, WIDTH, 40):
             self.canvas.create_line(x, 0, x, HEIGHT, fill=grid)
         for y in range(0, HEIGHT, 40):
-            self.canvas.create_line(0, y, WIDTH, y, fill="#293833")
+            self.canvas.create_line(0, y, WIDTH, y, fill=grid)
+        for x, y, radius in MAPS[self.map_id]["objects"]:
+            self.canvas.create_oval(x-radius, y-radius, x+radius, y+radius, outline="#a9c49b", width=2)
         for ident, marker in self.targets.items():
             x, y, angle = self.positions.get(ident, (marker["x"], marker["y"], marker["heading"]))
             x = interpolate(x, marker["x"], .25)
