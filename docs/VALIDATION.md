@@ -1,5 +1,7 @@
 # Validation checklist
 
+Version 1.4.0 [CI succeeded](https://github.com/roxas458/Call-of-Duty-4-Together/actions/runs/47442129371). For 1.5.0 verify completeness checks, malformed reports, cross-check discrepancies, optional native fallback and bounded report import. Real installation verification requires a user-provided diagnostic report; it has not been performed.
+
 Version 1.3.0 [CI succeeded](https://github.com/roxas458/Call-of-Duty-4-Together/actions/runs/47441763613). For 1.4.0 verify adapter lifecycle, ordered events, missing-helper fallback, primary failure and exported monitoring data. Manual GUI verification remains outstanding.
 
 For 1.3.0, verify native capability/version mismatch handling, timeout, missing helper fallback, and CTest cross-language JSON exchange on synthetic fixtures. A compiled helper and Python 3.10+ are required for the conditional integration test.

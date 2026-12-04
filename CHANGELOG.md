@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 — Installation Validation
+
+- Validate installation report schema, fingerprints, directory metadata and optional native cross-check.
+- Detect missing metadata, inconsistent file size/header/presence and malformed reports.
+- Launcher and JSON export integrate validation summary; CLI supports offline report review.
+- Ten regression tests; protocol and native helper 1.5.0.
+- No real installation verified, no runtime integration and no registry profiles added.
+
 ## 1.4.0 — Engine Adapter Architecture
 
 - Unified read-only diagnostic adapter interface, lifecycle manager and capability monitor.

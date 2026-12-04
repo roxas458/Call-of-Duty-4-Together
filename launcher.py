@@ -14,7 +14,7 @@ from session_state import THEMES
 from map_state import MAPS, fingerprint
 from app_settings import Preferences, load, save, default_path, inspect_folder
 from canvas_panel import CanvasPanel
-from engine_adapters import scan_adapters, format_diagnostics
+from installation_validation import scan_validated, format_validated
 
 
 class Launcher:
@@ -178,7 +178,7 @@ class Launcher:
         self.diagnostic_result.set("Scanning selected directory…")
         def worker():
             try:
-                report=scan_adapters(folder)
+                report=scan_validated(folder)
                 self.inventory_queue.put((report,None))
             except (OSError,ValueError) as exc:
                 self.inventory_queue.put((None,str(exc)))
@@ -194,7 +194,7 @@ class Launcher:
         self.inventory_result=result
         self.check_button.configure(state="normal")
         self.export_button.configure(state="normal" if result else "disabled")
-        self.diagnostic_result.set(error if error else format_diagnostics(result))
+        self.diagnostic_result.set(error if error else format_validated(result))
 
     def export_inventory(self):
         if self.inventory_result is None:
