@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0 — Diagnostic & Integration Testing
+
+- Bounded per-scan diagnostic journal, structured failure report and validation summary.
+- Scrollable GUI report and existing local JSON export integration.
+- Six Python regression tests and one conditional full-pipeline CTest using the compiled helper and synthetic fixtures.
+- Protocol and helper version 1.6.0. No actual game integration or release binary.
+
 ## 1.5.0 — Installation Validation
 
 - Validate installation report schema, fingerprints, directory metadata and optional native cross-check.

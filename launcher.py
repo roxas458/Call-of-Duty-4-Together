@@ -14,7 +14,7 @@ from session_state import THEMES
 from map_state import MAPS, fingerprint
 from app_settings import Preferences, load, save, default_path, inspect_folder
 from canvas_panel import CanvasPanel
-from installation_validation import scan_validated, format_validated
+from diagnostic_session import run_diagnostics, format_session, DiagnosticFailure
 
 
 class Launcher:
@@ -162,7 +162,20 @@ class Launcher:
         self.inventory_result=None
         self.inventory_queue=queue.Queue()
         self.diagnostic_result=tk.StringVar(value="No check performed.")
-        ttk.Label(diagnostics,textvariable=self.diagnostic_result,wraplength=640).pack(anchor="w",pady=8)
+        report_frame=ttk.Frame(diagnostics)
+        report_frame.pack(fill="both",expand=True,pady=8)
+        self.report_text=tk.Text(report_frame,height=13,wrap="word",state="disabled")
+        scrollbar=ttk.Scrollbar(report_frame,command=self.report_text.yview)
+        self.report_text.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right",fill="y")
+        self.report_text.pack(side="left",fill="both",expand=True)
+        def refresh_report(*_):
+            self.report_text.configure(state="normal")
+            self.report_text.delete("1.0","end")
+            self.report_text.insert("1.0",self.diagnostic_result.get())
+            self.report_text.configure(state="disabled")
+        self.diagnostic_result.trace_add("write",refresh_report)
+        refresh_report()
         ttk.Label(diagnostics,text="Read-only inventory and profile matching. Runtime compatibility is unverified.").pack(anchor="w",pady=8)
 
     def browse_folder(self):
@@ -178,8 +191,10 @@ class Launcher:
         self.diagnostic_result.set("Scanning selected directory…")
         def worker():
             try:
-                report=scan_validated(folder)
+                report=run_diagnostics(folder)
                 self.inventory_queue.put((report,None))
+            except DiagnosticFailure as exc:
+                self.inventory_queue.put((exc.report,None))
             except (OSError,ValueError) as exc:
                 self.inventory_queue.put((None,str(exc)))
         threading.Thread(target=worker,daemon=True).start()
@@ -194,7 +209,7 @@ class Launcher:
         self.inventory_result=result
         self.check_button.configure(state="normal")
         self.export_button.configure(state="normal" if result else "disabled")
-        self.diagnostic_result.set(error if error else format_validated(result))
+        self.diagnostic_result.set(error if error else format_session(result))
 
     def export_inventory(self):
         if self.inventory_result is None:

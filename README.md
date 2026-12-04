@@ -1,4 +1,4 @@
-# COD4T 1.5.0 — Installation Validation
+# COD4T 1.6.0 — Diagnostic & Integration Testing
 
 Source distribution of the experimental local session prototype. Not a playable campaign mod. No game integration, original game files, or compiled executable included.
 
@@ -13,7 +13,7 @@ Console mode remains available:
 - `py -3 client.py Host`
 - `py -3 client.py Guest`
 
-Commands: ready, unready, ping, quit. Maximum four participants; protocol 1.5.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+Commands: ready, unready, ping, quit. Maximum four participants; protocol 1.6.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
 
 ## Dedicated local server
 
@@ -47,6 +47,10 @@ A single-use AdapterManager coordinates the Python inventory and optional native
 
 The Diagnostics tab now includes metadata completeness checks and Python/C++ consistency results. Use the existing Export JSON report button to save a path-free report outside the game directory. Alternatively use `py -3 installation_validation.py --folder "C:\\Games\\Call of Duty 4"` or inspect a previously exported JSON report with `--report <file>`. A metadata match is not proof of runtime support. See [installation validation guide](docs/INSTALLATION_VALIDATION.md).
 
+## Diagnostic sessions
+
+The GUI includes a scrollable report, bounded local diagnostic events and a summary of incomplete or inconsistent metadata. Export works for successful and failed diagnostic sessions. The journal stores component/status labels and elapsed time, not raw filesystem paths or exception text. CLI: `py -3 diagnostic_session.py <installation-directory>`. The full Python/C++ pipeline is exercised with synthetic fixtures in CTest when Python is available. See [diagnostic testing guide](docs/DIAGNOSTIC_TESTING.md). No runtime integration.
+
 ## Native bridge
 
 The optional project-built C++ probe now supports versioned JSON metadata exchange. The GUI checks it at build/native/Release or build/native, and falls back to Python diagnostics if unavailable. The helper is invoked directly with a five-second timeout per request. See [bridge documentation](docs/NATIVE_BRIDGE.md). No game process access.
@@ -57,7 +61,7 @@ A standalone C++17 probe inspects installation metadata without launching or mod
 
 ## Verification
 
-Run `py -3 -m unittest discover -v` (69 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; no compiled release artifact is published. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No executable included. Version 1.0.0 CI run 47440880267 succeeded. Version 1.3.0 CI run 47441763613 succeeded. Version 1.4.0 CI run 47442129371 succeeded. Validate 1.5.0 independently.
+Run `py -3 -m unittest discover -v` (75 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; no compiled release artifact is published. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No executable included. Version 1.0.0 CI run 47440880267 succeeded. Version 1.3.0 CI run 47441763613 succeeded. Version 1.4.0 CI run 47442129371 succeeded. Validate 1.6.0 independently.
 
 ## Release notes
 
