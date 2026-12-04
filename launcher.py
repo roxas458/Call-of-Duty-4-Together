@@ -25,6 +25,10 @@ class Launcher:
         root.minsize(740, 610)
         self.events = queue.Queue(maxsize=256)
         self.connection = None
+        self.retry_target = None
+        self.retry_count = 0
+        self.ever_connected = False
+        self.latency = tk.StringVar(value='RTT: —')
         self.host = None
         self.generation = 0
         self.player_id = None
@@ -98,6 +102,7 @@ class Launcher:
         for button in (self.host_button, self.join_button, self.leave_button):
             button.pack(side="left", padx=(0, 6))
         ttk.Label(outer, textvariable=self.status, foreground=accent).pack(anchor="w")
+        ttk.Label(outer, textvariable=self.latency).pack(anchor="w")
         ttk.Separator(outer).pack(fill="x", pady=12)
         ttk.Label(outer, textvariable=self.count, font=("Segoe UI", 12, "bold")).pack(anchor="w")
         self.table = ttk.Treeview(outer, columns=("id", "name", "ready"), show="headings", height=4)
@@ -337,6 +342,9 @@ class Launcher:
             return
         self.generation += 1
         self.events = queue.Queue(maxsize=256)
+        self.retry_target = settings
+        self.retry_count = 0
+        self.ever_connected = False
         self.connect(*settings)
 
     def connect(self, name, port):
@@ -345,7 +353,7 @@ class Launcher:
         self.connection = LobbyConnection(self.events)
         self.connection.start(name, port)
         gen = self.generation
-        self.root.after(5000, lambda: self.handshake_timeout(gen))
+        # The transport owns its handshake deadline, including retries.
 
     def handshake_timeout(self, gen):
         if gen == self.generation and self.connection is not None and self.player_id is None:
@@ -360,6 +368,9 @@ class Launcher:
         self.send({"type": "ready", "value": not self.ready})
 
     def disconnect(self):
+        self.retry_target = None
+        self.retry_count = 0
+        self.ever_connected = False
         self.generation += 1
         if self.connection is not None:
             self.connection.close()
@@ -378,6 +389,13 @@ class Launcher:
                     process.wait()
             threading.Thread(target=reap, daemon=True).start()
         self.events = queue.Queue(maxsize=256)
+        self.reset_view()
+        self.status.set('Offline')
+        self.refresh_controls(False, False)
+        self.log('Session closed.')
+
+    def reset_view(self):
+        self.latency.set('RTT: —')
         self.player_id = None
         self.canvas_panel.reset()
         self.ready = False
@@ -393,10 +411,27 @@ class Launcher:
         self.phase_label.set("No session")
         self.table.delete(*self.table.get_children())
         self.count.set("Participants 0 / 4")
-        self.status.set("Offline")
         self.ready_button.configure(text="Ready")
-        self.refresh_controls(False, False)
-        self.log("Session closed.")
+
+    def connection_lost(self):
+        if self.host is not None or not self.ever_connected or self.retry_target is None or self.retry_count >= 3:
+            self.disconnect()
+            return
+        self.retry_count += 1
+        if self.connection is not None:
+            self.connection.close()
+            self.connection = None
+        self.generation += 1
+        gen = self.generation
+        self.events = queue.Queue(maxsize=256)
+        self.reset_view()
+        self.refresh_controls(True, False)
+        self.status.set(f"Reconnecting ({self.retry_count}/3)…")
+        self.log("Connection lost; rejoining local lobby.")
+        def retry():
+            if gen == self.generation and self.retry_target is not None:
+                self.connect(*self.retry_target)
+        self.root.after(1000 * self.retry_count, retry)
 
     def poll(self):
         for _ in range(50):
@@ -411,6 +446,8 @@ class Launcher:
                 self.log("Local server started.")
                 self.connect(event["name"], event["port"])
             elif kind == "welcome":
+                self.ever_connected = True
+                self.retry_count = 0
                 self.player_id = event["id"]
                 self.canvas_panel.ident = self.player_id
                 self.send({"type":"observe"})
@@ -457,8 +494,13 @@ class Launcher:
                 self.log(event.get("message", "Unknown error"))
             elif kind == "pong":
                 self.log("Server responded.")
+            elif kind == "latency":
+                self.latency.set(f"RTT: {event['ms']:.1f} ms")
             elif kind in ("disconnected", "host_exit"):
-                self.disconnect()
+                if kind == "host_exit":
+                    self.disconnect()
+                else:
+                    self.connection_lost()
                 break
         self.root.after(100, self.poll)
 

@@ -1,4 +1,4 @@
-# COD4T 1.7.0 — Windows Validation Build
+# COD4T 1.8.0 — Network Reliability
 
 Source distribution of the experimental local session prototype. Not a playable campaign mod. No game integration or original game files included. The optional Windows validation artifact includes a compiled diagnostic helper.
 
@@ -17,7 +17,11 @@ Console mode remains available:
 - `py -3 client.py Host`
 - `py -3 client.py Guest`
 
-Commands: ready, unready, ping, quit. Maximum four participants; protocol 1.7.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+Commands: ready, unready, ping, quit. Maximum four participants; protocol 1.8.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+
+## Connection reliability
+
+The GUI transport sends a heartbeat every two seconds when connected and detects an unanswered probe after eight seconds. RTT is displayed in milliseconds; only matching probe replies count. The guest launcher rejoins a still-running local server after unexpected connection loss, with up to three retries. Host-owned server exit is terminal. No remote networking or session identity restoration.
 
 ## Dedicated local server
 
@@ -25,7 +29,7 @@ Run `py -3 dedicated_server.py --config dedicated.example.json` in a separate te
 
 ## Shared session state
 
-The first connected participant becomes the logical host. Only that participant can edit the shared title and abstract canvas theme while waiting, start the demo phase (at least two participants, all ready), or return to waiting (clears ready flags). The next oldest connected participant becomes host if the current one leaves and the server remains running. The launcher owning the server process still stops it on exit; role transfer does not migrate the server itself. New or returning participants receive the latest session snapshot, including the active phase if applicable, but get a new ID and a fresh ready flag. No persistent identity, saved progress or automatic reconnection. All session settings reset when the last participant leaves. The active phase is a shared label, not a game launch or a gate for the standalone canvas demo.
+The first connected participant becomes the logical host. Only that participant can edit the shared title and abstract canvas theme while waiting, start the demo phase (at least two participants, all ready), or return to waiting (clears ready flags). The next oldest connected participant becomes host if the current one leaves and the server remains running. The launcher owning the server process still stops it on exit; role transfer does not migrate the server itself. New or returning participants receive the latest session snapshot, including the active phase if applicable, but get a new ID and a fresh ready flag. Guest launcher reconnects up to three times after unexpected loss of an established connection (1/2/3-second delays). It rejoins with a new ID and current shared snapshot, not saved personal state. No persistent identity or saved progress. Manual disconnect cancels retries. All session settings reset when the last participant leaves. The active phase is a shared label, not a game launch or a gate for the standalone canvas demo.
 
 ## Abstract map synchronization
 
@@ -65,7 +69,7 @@ A standalone C++17 probe inspects installation metadata without launching or mod
 
 ## Verification
 
-Run `py -3 -m unittest discover -v` (75 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; the Windows validation job publishes a temporary Actions artifact after successful checks. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No standalone launcher executable included. Version 1.0.0 CI run 47440880267 succeeded. Version 1.3.0 CI run 47441763613 succeeded. Version 1.4.0 CI run 47442129371 succeeded. Validate 1.7.0 independently.
+Run `py -3 -m unittest discover -v` (79 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; the Windows validation job publishes a temporary Actions artifact after successful checks. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No standalone launcher executable included. Version 1.0.0 CI run 47440880267 succeeded. Version 1.3.0 CI run 47441763613 succeeded. Version 1.4.0 CI run 47442129371 succeeded. Version 1.7.0 CI run 47442813514 succeeded. Validate 1.8.0 independently.
 
 ## Release notes
 

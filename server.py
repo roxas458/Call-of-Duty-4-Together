@@ -8,7 +8,7 @@ from scene_state import Marker
 from session_state import SessionState
 from map_state import MapState
 
-VERSION = '1.7.0'
+VERSION = '1.8.0'
 LIMIT = 4096
 
 async def send(writer, data):
@@ -195,7 +195,11 @@ class Lobby:
                         else:
                             await send(writer, {'type': 'error', 'message': 'marker update rejected'})
                     elif msg.get('type') == 'ping':
-                        await send(writer, {'type': 'pong'})
+                        nonce = msg.get('nonce')
+                        pong = {'type': 'pong'}
+                        if type(nonce) is int and 0 <= nonce <= 2**31-1:
+                            pong['nonce'] = nonce
+                        await send(writer, pong)
                     else:
                         await send(writer, {'type': 'error', 'message': 'unknown command'})
         except (ValueError, OSError, asyncio.TimeoutError):

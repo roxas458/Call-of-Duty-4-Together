@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0 — Network Reliability
+
+- Heartbeat, monotonic round-trip measurement, bounded response timeout.
+- Guest launcher retries unexpected disconnects and refreshes the current shared snapshot with a new identity.
+- Manual disconnect cancels retries; server ownership and loopback scope unchanged.
+- Four regression tests; Windows artifact version updated to 1.8.0.
+- No original game runtime integration or persistent identity restoration.
+
 ## 1.7.0 — Windows Validation Build
 
 - Windows x64 package job gated on six CI matrix checks.
