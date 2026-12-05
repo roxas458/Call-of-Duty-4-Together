@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0 — IW3 Script Feasibility
+
+- Original GSC module for a shared revision display in a private multiplayer developer test map.
+- Documented SDK integration contract and engine acceptance criteria, with explicit campaign decision gate.
+- Source packaging checks; no game assets or compiled GSC included.
+- Actual game execution remains unverified.
+
 ## 2.0.0 — Prototype Stabilization
 
 - Retain dedicated saved settings when all participants leave; repair damaged or missing primary saves after backup recovery.

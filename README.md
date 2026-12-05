@@ -1,4 +1,4 @@
-# COD4T 2.0.0 — Prototype Stabilization
+# COD4T 2.1.0 — IW3 Script Feasibility
 
 Source distribution of the experimental local session prototype. Not a playable campaign mod. No game integration or original game files included. The optional Windows validation artifact includes a compiled diagnostic helper.
 
@@ -17,7 +17,7 @@ Console mode remains available:
 - `py -3 client.py Host`
 - `py -3 client.py Guest`
 
-Commands: ready, unready, ping, quit. Maximum four participants; protocol 2.0.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+Commands: ready, unready, ping, quit. Maximum four participants; protocol 2.1.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
 
 ## Connection reliability
 
@@ -63,6 +63,10 @@ The Diagnostics tab now includes metadata completeness checks and Python/C++ con
 
 The GUI includes a scrollable report, bounded local diagnostic events and a summary of incomplete or inconsistent metadata. Export works for successful and failed diagnostic sessions. The journal stores component/status labels and elapsed time, not raw filesystem paths or exception text. CLI: `py -3 diagnostic_session.py <installation-directory>`. The full Python/C++ pipeline is exercised with synthetic fixtures in CTest when Python is available. See [diagnostic testing guide](docs/DIAGNOSTIC_TESTING.md). No runtime integration.
 
+## IW3 script feasibility experiment
+
+An original GSC shared revision display module is included in iw3_test/cod4t_probe.gsc for a private developer test map. See [SDK integration and acceptance criteria](docs/IW3_PROBE.md). This source is not compiled or executed by CI and does not implement campaign co-op or connect the Python prototype to the engine.
+
 ## Native bridge
 
 The optional project-built C++ probe now supports versioned JSON metadata exchange. The GUI checks it at build/native/Release or build/native, and falls back to Python diagnostics if unavailable. The helper is invoked directly with a five-second timeout per request. See [bridge documentation](docs/NATIVE_BRIDGE.md). No game process access.
@@ -73,7 +77,7 @@ A standalone C++17 probe inspects installation metadata without launching or mod
 
 ## Verification
 
-Run `py -3 -m unittest discover -v` (90 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; the Windows validation job publishes a temporary Actions artifact after successful checks. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No standalone launcher executable included. Version 1.0.0 CI run 47440880267 succeeded. Version 1.3.0 CI run 47441763613 succeeded. Version 1.4.0 CI run 47442129371 succeeded. Version 1.7.0 CI run 47442813514 succeeded. Versions 1.8.0 and 1.9.0 CI runs 47443421482 and 47443681290 succeeded. Validate 2.0.0 independently.
+Run `py -3 -m unittest discover -v` (92 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; the Windows validation job publishes a temporary Actions artifact after successful checks. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No standalone launcher executable included. Version 1.0.0 CI run 47440880267 succeeded. Version 1.3.0 CI run 47441763613 succeeded. Version 1.4.0 CI run 47442129371 succeeded. Version 1.7.0 CI run 47442813514 succeeded. Versions 1.8.0 and 1.9.0 CI runs 47443421482 and 47443681290 succeeded. Version 2.0.0 CI run 47444213657 succeeded. Validate 2.1.0 independently.
 
 ## Release notes
 

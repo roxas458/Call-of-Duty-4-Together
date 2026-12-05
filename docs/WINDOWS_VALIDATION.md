@@ -1,4 +1,4 @@
-# COD4T 2.0.0 — Windows validation package
+# COD4T 2.1.0 — Windows validation package
 
 The GitHub Actions Validation workflow builds the x64 read-only probe and packages it together with the Python launcher, dedicated server and diagnostic modules. Packaging runs only after the Python and native matrix jobs succeed. The archive is verified against its SHA-256 manifest and extracted for a synthetic diagnostic smoke test. It is an Actions artifact, not a GitHub Release.
 
@@ -11,3 +11,5 @@ Requirements: 64-bit Windows, Python 3.10+ with Tkinter and Python Launcher. The
 5. For a separate local server use Start-Dedicated.cmd.
 
 No game is launched or modified. No original campaign, LAN, Internet play or runtime integration is included. Real Windows GUI behavior and actual installation compatibility remain unverified. Report metadata is not proof of authenticity or support.
+
+The archive includes an experimental GSC source module. It is not compiled by the validation workflow. See IW3_PROBE.md for the separate SDK test.
