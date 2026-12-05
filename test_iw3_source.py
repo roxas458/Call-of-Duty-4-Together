@@ -16,3 +16,15 @@ class IW3SourceTests(unittest.TestCase):
         self.assertIn('"iw3_test/cod4t_probe.gsc"',source)
         self.assertIn('"docs/IW3_PROBE.md"',source)
         self.assertIn('"runtime_integration":False',source)
+
+    def test_session_monitor_source_contract(self):
+        source=(ROOT/"iw3_test"/"cod4t_probe.gsc").read_text(encoding="utf-8")
+        self.assertIn("isDefined(level.players)",source)
+        self.assertIn("level.players.size",source)
+        self.assertIn("count != level.cod4t_probe_count",source)
+        self.assertIn('level endon("game_ended")',source)
+
+    def test_engine_acceptance_unverified(self):
+        doc=(ROOT/"docs"/"IW3_PROBE.md").read_text(encoding="utf-8")
+        self.assertIn("UNVERIFIED",doc)
+        self.assertIn("not an exact event log",doc)

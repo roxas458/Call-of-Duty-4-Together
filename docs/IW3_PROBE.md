@@ -1,29 +1,29 @@
-# IW3 shared-state proof of concept (2.1.0)
+# IW3 shared session feasibility (2.2.0)
 
-This is an original GSC module for a private multiplayer developer test map, not a single-player campaign mod. It tests a single server-owned revision counter and broadcasts the same value to all connected clients every five seconds. It contains no gameplay changes. The stock PC SDK and a legal local installation are required for an actual game test; neither is included in this repository.
+Original read-only GSC source for a private multiplayer developer test map. A single level-owned revision and aggregate participant count are published when the count changes or every five sampling ticks. The module reads the multiplayer framework's level.players array only after it exists; it does not create players, change gameplay, send data outside the engine, or replace stock code. Aggregate count changes are sampled, not an exact event log: simultaneous joins/leaves can leave the count unchanged. The array's membership semantics need verification in the actual game.
 
 ## Developer integration contract
 
-Use your own existing SDK test-map project. Place the supplied module at the virtual script path cod4t_probe.gsc in the test mod's script source tree and include it in that mod's build inputs according to your SDK configuration. From the test map's existing initialization function, invoke cod4t_probe::init() once after the map's normal initialization. Do not replace stock scripts or edit game archives. The probe guards against duplicate startup and stops on the documented game-ended notification. There is deliberately no automatically generated mod.ff: it requires the original tools and locally owned assets.
-
-The module is independent of the Python network prototype. This is a feasibility check, not an engine bridge.
+Use your own existing SDK test-map project and legal local installation. Place cod4t_probe.gsc at its virtual script path in the test mod's source tree and include it in that project's normal build inputs. Call cod4t_probe::init() once after the map and multiplayer framework initialization. Duplicate initialization is guarded. If level.players is absent, the monitor waits without emitting a fabricated zero. The game-ended notification is intended to stop the thread. No compiled mod.ff, original assets or stock scripts are included. The module is independent of the Python network prototype.
 
 ## Acceptance criteria
 
-- The SDK compiles the original script with no unresolved functions.
-- The private test map loads normally.
-- Two clients connected to the same test server display the same shared revision.
-- A newly joined client receives the next published revision, without a separate counter.
-- Restarting the map initializes a new counter.
-- No changes to the original installation or stock scripts.
+- SDK compiles the original module without unresolved functions.
+- Private test map starts normally; duplicate init creates no duplicate stream.
+- Two clients see identical revision and aggregate count at the next publication.
+- Joining or leaving changes the count on a subsequent sample when membership changes.
+- A replacement participant and an observer are checked separately to document the array's membership semantics.
+- Restarting the map resets the revision and initializes exactly one stream.
+- No changes to original game files or gameplay.
 
-Record the actual SDK/game version and any compile or runtime errors. Until these criteria are observed, status is UNVERIFIED. CI checks the source package only, not GSC compilation or execution.
+Record actual game/SDK version, observations and compiler errors. All engine criteria are currently UNVERIFIED. CI checks source presence and packaging, not GSC compilation or execution.
 
 ## Campaign decision gate
 
-The original single-player executable does not expose a verified second-player session through this module. Multiplayer success only verifies GSC execution and shared display state. Before claiming campaign support, validate the SDK's actual supported session and level interfaces and the availability of licensed level source. If unsupported, scope the project to a custom cooperative test environment rather than claim original campaign compatibility.
+This experiment observes an already-existing multiplayer session; it does not create a second campaign player or bridge to the Python prototype. Multiplayer success alone cannot establish single-player campaign compatibility. Verify actual supported session and level interfaces and licensed level source availability before making campaign claims.
 
 ## References
 
-- CoD4 modding handbook: https://wiki.zeroy.com/index.php?title=Call_of_Duty_4:_CoD_Script_Handbook
-- CoD4x scripting guide (separate community multiplayer server, not proof of stock support): https://github.com/callofduty4x/CoD4x_Server/blob/master/scriptdocumentation/ScriptingGuide.md
+- Multiplayer script event examples: https://github.com/volkv/CoD4-Default-GSC-Scripts/blob/master/maps/mp/gametypes/_gameobjects.gsc
+- Multiplayer utility examples using level.players: https://github.com/dan2k3k4/bp-cod4/blob/master/maps/mp/_utility.gsc
+- Community server scripting guide (separate CoD4x implementation): https://github.com/callofduty4x/CoD4x_Server/blob/master/scriptdocumentation/ScriptingGuide.md

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0 — Engine Session Integration (feasibility source)
+
+- Extend the original GSC display to sample the existing multiplayer participant array and publish aggregate count changes with a shared revision.
+- Guard missing framework state and document sampled membership semantics and actual engine acceptance criteria.
+- Two additional source-contract tests; updated Windows packaging version.
+- No GSC compilation, campaign integration or engine execution verified.
+
 ## 2.1.0 — IW3 Script Feasibility
 
 - Original GSC module for a shared revision display in a private multiplayer developer test map.
