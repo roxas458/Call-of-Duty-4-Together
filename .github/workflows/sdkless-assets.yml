@@ -29,10 +29,16 @@ jobs:
           g++ --version
           python3 - <<'PY'
           from pathlib import Path
-          menu = Path("src/ObjWriting/Game/IW3/Menu/MenuWriterIW3.cpp")
-          src = menu.read_text()
-          assert "#include <format>" not in src and "#include <cstring>" in src
-          menu.write_text(src.replace("#include <cstring>", "#include <cstring>\n#include <format>", 1))
+          import re
+          fixed = []
+          for menu in sorted(Path("src").rglob("*.cpp")):
+              src = menu.read_text(encoding="utf-8-sig")
+              if re.search(r"\bstd\s*::\s*(format|format_to|formatted_size|vformat|vformat_to|make_format_args)\b", src) and not re.search(r"^\s*#\s*include\s*<format>", src, re.M):
+                  menu.write_text("#include <format>\n" + src, encoding="utf-8")
+                  fixed.append(menu.as_posix())
+          assert "src/ObjWriting/Game/IW3/Menu/MenuWriterIW3.cpp" in fixed
+          assert "src/ObjWriting/Game/IW4/Menu/MenuWriterIW4.cpp" in fixed
+          print("Added explicit format header:", *fixed, sep="\n")
           model = Path("src/ObjLoading/Game/T5/XModel/XModelHighMipVolumeT5.cpp")
           src = model.read_text()
           assert src.count("std::sqrtf(v6)") == 1
