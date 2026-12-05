@@ -35,3 +35,5 @@ This experiment observes an already-existing multiplayer session; it does not cr
 - Multiplayer script event examples: https://github.com/volkv/CoD4-Default-GSC-Scripts/blob/master/maps/mp/gametypes/_gameobjects.gsc
 - Multiplayer utility examples using level.players: https://github.com/dan2k3k4/bp-cod4/blob/master/maps/mp/_utility.gsc
 - Community server scripting guide (separate CoD4x implementation): https://github.com/callofduty4x/CoD4x_Server/blob/master/scriptdocumentation/ScriptingGuide.md
+
+For structured evidence review of the unchanged script in 2.4.0, see [Level Compatibility](LEVEL_COMPATIBILITY.md).

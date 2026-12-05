@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.0 — Level Compatibility
+
+- Offline developer-map evidence review with source fingerprint, six explicit observation fields and paired trace consistency checks.
+- Nine regression tests and updated Windows package contents.
+- Decision gate for further runtime work. No real level compatibility or campaign support established.
+
 ## 2.3.0 — Shared World Prototype (feasibility source)
 
 - Level-owned logical indicator cycle and independent world revision in complete GSC display snapshots.
