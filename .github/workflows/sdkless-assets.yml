@@ -1,0 +1,52 @@
+name: SDK-less raw asset experiment
+on:
+  push:
+    branches:
+      - experiment/sdkless-assets
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  neutral-asset:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Laupetin/OpenAssetTools
+          ref: 65ecd2256b9d056013f157a84c176872f040b29e
+          path: external-oat
+          submodules: recursive
+          persist-credentials: false
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y g++-multilib
+      - name: Generate and build open-source tools
+        working-directory: external-oat
+        env:
+          PREMAKE_NO_PROMPT: '1'
+        run: |
+          bash generate.sh
+          make -C build -j2 config=release_x86 all
+      - name: Link neutral raw asset
+        run: |
+          set -euo pipefail
+          mkdir -p asset-work/zone_source asset-work/zone_raw/cod4t_probe asset-report
+          cp iw3_test/cod4t_probe.gsc asset-work/zone_raw/cod4t_probe/
+          printf '>game,IW3\nrawfile,cod4t_probe.gsc\n' > asset-work/zone_source/cod4t_probe.zone
+          cd asset-work
+          ../external-oat/build/bin/Release_x86/Linker cod4t_probe
+          test -s zone_out/cod4t_probe/cod4t_probe.ff || test -s zone_out/cod4t_probe.ff
+          find zone_out -type f -name cod4t_probe.ff -exec cp {} ../asset-report/ \;
+          cd ..
+          test -s asset-report/cod4t_probe.ff
+          sha256sum asset-report/cod4t_probe.ff > asset-report/SHA256.txt
+          printf '{"scope":"raw_asset_only","gsc_compiled":false,"engine_execution_verified":false,"campaign_compatibility":"unverified"}\n' > asset-report/status.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cod4t-neutral-raw-asset-experiment
+          path: asset-report/
+          if-no-files-found: error
+          retention-days: 7
