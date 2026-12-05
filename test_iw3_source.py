@@ -28,3 +28,10 @@ class IW3SourceTests(unittest.TestCase):
         doc=(ROOT/"docs"/"IW3_PROBE.md").read_text(encoding="utf-8")
         self.assertIn("UNVERIFIED",doc)
         self.assertIn("not an exact event log",doc)
+
+    def test_world_snapshot_source_contract(self):
+        source=(ROOT/"iw3_test"/"cod4t_probe.gsc").read_text(encoding="utf-8")
+        self.assertIn("level.cod4t_world_revision = 0",source)
+        self.assertIn("advance_world()",source)
+        self.assertIn("level.cod4t_world_indicator",source)
+        self.assertIn(" | world: ",source)

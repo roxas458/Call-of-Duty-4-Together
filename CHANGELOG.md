@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.0 — Shared World Prototype (feasibility source)
+
+- Level-owned logical indicator cycle and independent world revision in complete GSC display snapshots.
+- Offline comparison of overlapping manually captured client display lines, with validation and explicit no-overlap status.
+- Nine additional Python tests and updated Windows packaging.
+- No physical entity replication, GSC compilation or actual campaign integration verified.
+
 ## 2.2.0 — Engine Session Integration (feasibility source)
 
 - Extend the original GSC display to sample the existing multiplayer participant array and publish aggregate count changes with a shared revision.

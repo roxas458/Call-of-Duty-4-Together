@@ -17,7 +17,7 @@ SOURCES = (
     "app_settings.py","installation.py","compatibility.py","native_bridge.py",
     "engine_adapters.py","installation_validation.py","diagnostic_session.py","session_persistence.py",
     "compatibility_registry.json","dedicated.example.json","Start-COD4T.cmd",
-    "Start-Dedicated.cmd","README.md","CHANGELOG.md","docs/WINDOWS_VALIDATION.md","docs/SESSION_PERSISTENCE.md","docs/IW3_PROBE.md","iw3_test/cod4t_probe.gsc",
+    "Start-Dedicated.cmd","README.md","CHANGELOG.md","docs/WINDOWS_VALIDATION.md","docs/SESSION_PERSISTENCE.md","docs/IW3_PROBE.md","iw3_test/cod4t_probe.gsc","iw3_trace.py",
 )
 PROBE = "build/native/Release/cod4t_probe.exe"
 
