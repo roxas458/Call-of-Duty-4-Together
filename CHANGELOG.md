@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.0 — Cooperative Alpha Preparation
+
+- Separate reproducible SDK feasibility source kit and integrity verification.
+- Blank evidence template tied to the exact original GSC source.
+- Independent CI artifact job and five packaging tests.
+- Explicit pre-alpha acceptance gate; no verified runtime or campaign integration.
+
 ## 2.4.0 — Level Compatibility
 
 - Offline developer-map evidence review with source fingerprint, six explicit observation fields and paired trace consistency checks.

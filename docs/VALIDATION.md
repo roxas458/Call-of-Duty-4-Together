@@ -26,3 +26,5 @@ Previous commit 90fa4932b1049d9b8f6fa5439b2fe13f74787cc8 (0.9.0): all six jobs p
 - Dedicated terminal: start separately, connect locally, run status, stop; confirm clients close.
 - Verify map confirmation timeout using a client that does not acknowledge.
 - No actual game integration or LAN/internet support. Review 1.0.0 CI and manual smoke checks before marking a release verified.
+
+For 2.5.0 verify the separate SDK source kit, reproducibility, manifest checks and blank evidence record. All runtime checks remain unverified.

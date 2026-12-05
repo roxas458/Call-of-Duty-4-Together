@@ -1,4 +1,4 @@
-# COD4T 2.4.0 — Level Compatibility
+# COD4T 2.5.0 — Cooperative Alpha Preparation
 
 Source distribution of the experimental local session prototype. Not a playable campaign mod. No game integration or original game files included. The optional Windows validation artifact includes a compiled diagnostic helper.
 
@@ -17,7 +17,7 @@ Console mode remains available:
 - `py -3 client.py Host`
 - `py -3 client.py Guest`
 
-Commands: ready, unready, ping, quit. Maximum four participants; protocol 2.4.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+Commands: ready, unready, ping, quit. Maximum four participants; protocol 2.5.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
 
 ## Connection reliability
 
@@ -71,6 +71,10 @@ An original neutral GSC shared revision, sampled participant count and logical i
 
 Generate a blank developer-map review with iw3_level_review.py --template and compare two recorded client traces after actual SDK testing. Source fingerprints, observation statuses and overlap consistency are checked offline. See [level review guide](docs/LEVEL_COMPATIBILITY.md). No campaign map support is verified.
 
+## SDK feasibility source kit
+
+The Validation workflow now packages a separate source-only SDK feasibility artifact with original GSC, review tools, a blank evidence record, documentation and checksums. No SDK or compiled game scripts are bundled. See [alpha preparation and acceptance gate](docs/ALPHA_PREPARATION.md). This is not a playable alpha.
+
 ## Native bridge
 
 The optional project-built C++ probe now supports versioned JSON metadata exchange. The GUI checks it at build/native/Release or build/native, and falls back to Python diagnostics if unavailable. The helper is invoked directly with a five-second timeout per request. See [bridge documentation](docs/NATIVE_BRIDGE.md). No game process access.
@@ -81,7 +85,7 @@ A standalone C++17 probe inspects installation metadata without launching or mod
 
 ## Verification
 
-Run `py -3 -m unittest discover -v` (112 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; the Windows validation job publishes a temporary Actions artifact after successful checks. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No standalone launcher executable included. Version 1.0.0 CI run 47440880267 succeeded. Version 1.3.0 CI run 47441763613 succeeded. Version 1.4.0 CI run 47442129371 succeeded. Version 1.7.0 CI run 47442813514 succeeded. Versions 1.8.0 and 1.9.0 CI runs 47443421482 and 47443681290 succeeded. Version 2.0.0 CI run 47444213657 succeeded. Version 2.2.0 CI run 47488755271 succeeded. Validate 2.4.0 independently.
+Run `py -3 -m unittest discover -v` (117 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; the Windows validation job publishes a temporary Actions artifact after successful checks. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No standalone launcher executable included. Version 1.0.0 CI run 47440880267 succeeded. Version 1.3.0 CI run 47441763613 succeeded. Version 1.4.0 CI run 47442129371 succeeded. Version 1.7.0 CI run 47442813514 succeeded. Versions 1.8.0 and 1.9.0 CI runs 47443421482 and 47443681290 succeeded. Version 2.0.0 CI run 47444213657 succeeded. Version 2.2.0 CI run 47488755271 succeeded. Version 2.3.0 CI run 47488938833 succeeded. Validate 2.5.0 independently.
 
 ## Release notes
 
