@@ -1,0 +1,53 @@
+name: Experimental GSC syntax check
+on:
+  push:
+    branches:
+      - experiment/gsc-syntax-check
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: maxvanasten/gscp
+          ref: 6bbc2cc9cf842c23c1b9409228574e2552c314f4
+          path: external-gscp
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: external-gscp/go.mod
+          cache: false
+      - name: Build pinned parser
+        working-directory: external-gscp
+        run: go build -o ../gscp-check .
+      - name: Parse original neutral source
+        run: |
+          mkdir -p syntax-report
+          ./gscp-check iw3_test/cod4t_probe.gsc > syntax-report/parser.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("syntax-report/parser.json").read_text())
+          if not isinstance(report, dict) or not isinstance(report.get("ast"), list) or not report["ast"] or "diagnostics" not in report:
+              raise SystemExit("Unexpected parser output.")
+          diagnostics = report["diagnostics"]
+          if diagnostics is not None and not isinstance(diagnostics, list):
+              raise SystemExit("Unexpected diagnostic format.")
+          print(json.dumps({"scope":"syntax_only","diagnostics":diagnostics or [],"engine_execution_verified":False}, indent=2))
+          if diagnostics:
+              raise SystemExit("Parser diagnostics require manual review.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gsc-syntax-report
+          path: syntax-report/parser.json
+          if-no-files-found: warn
+          retention-days: 7
