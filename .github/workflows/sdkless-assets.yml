@@ -23,6 +23,23 @@ jobs:
           persist-credentials: false
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y g++-multilib
+      - name: Apply Linux C++ portability fixes
+        working-directory: external-oat
+        run: |
+          g++ --version
+          python3 - <<'PY'
+          from pathlib import Path
+          menu = Path("src/ObjWriting/Game/IW3/Menu/MenuWriterIW3.cpp")
+          src = menu.read_text()
+          assert "#include <format>" not in src and "#include <cstring>" in src
+          menu.write_text(src.replace("#include <cstring>", "#include <cstring>\n#include <format>", 1))
+          model = Path("src/ObjLoading/Game/T5/XModel/XModelHighMipVolumeT5.cpp")
+          src = model.read_text()
+          assert src.count("std::sqrtf(v6)") == 1
+          model.write_text(src.replace("std::sqrtf(v6)", "std::sqrt(v6)", 1))
+          PY
+          git diff --check
+          git diff --stat
       - name: Generate and build open-source tools
         working-directory: external-oat
         env:
