@@ -62,3 +62,45 @@ class StabilityTests(unittest.IsolatedAsyncioTestCase):
         reader.feed_eof()
         with self.assertRaises(ValueError):
             await receive(reader)
+
+class ClientFramingTests(unittest.TestCase):
+    def test_incomplete_response_at_eof_is_reported(self):
+        import json
+        import queue
+        from unittest.mock import patch, MagicMock
+        from lobby_connection import LobbyConnection
+
+        events = queue.Queue()
+        connection = LobbyConnection(events)
+        welcome = (json.dumps({"type": "welcome", "id": 1,
+                               "version": VERSION}) + "\n").encode()
+        sock = MagicMock()
+        sock.__enter__.return_value = sock
+        sock.recv.side_effect = [welcome, b'{"type":"lobby"', b'']
+        with patch("lobby_connection.socket.create_connection", return_value=sock):
+            connection._run("Local", 27041)
+        self.assertEqual(events.get_nowait()["type"], "welcome")
+        error = events.get_nowait()
+        self.assertEqual(error, {"type": "transport_error",
+                                 "message": "Incomplete server response"})
+        self.assertEqual(events.get_nowait(), {"type": "disconnected"})
+        self.assertTrue(events.empty())
+
+    def test_clean_eof_after_welcome(self):
+        import json
+        import queue
+        from unittest.mock import patch, MagicMock
+        from lobby_connection import LobbyConnection
+
+        events = queue.Queue()
+        connection = LobbyConnection(events)
+        welcome = (json.dumps({"type": "welcome", "id": 1,
+                               "version": VERSION}) + "\n").encode()
+        sock = MagicMock()
+        sock.__enter__.return_value = sock
+        sock.recv.side_effect = [welcome, b'']
+        with patch("lobby_connection.socket.create_connection", return_value=sock):
+            connection._run("Local", 27041)
+        self.assertEqual(events.get_nowait()["type"], "welcome")
+        self.assertEqual(events.get_nowait(), {"type": "disconnected"})
+        self.assertTrue(events.empty())
