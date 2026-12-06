@@ -71,6 +71,8 @@ class LobbyConnection:
                     except socket.timeout:
                         continue
                     if not chunk:
+                        if buffer and not self.stop_event.is_set():
+                            raise ValueError("Incomplete server response")
                         break
                     buffer.extend(chunk)
                     while b"\n" in buffer:
