@@ -130,7 +130,7 @@ int bridge_scan(const fs::path& dir) {
     if (!fs::is_directory(dir, ec) || ec) return 2;
     const auto sp = inspect(dir / "iw3sp.exe");
     const auto mp = inspect(dir / "iw3mp.exe");
-    std::cout << "{\"schema\":1,\"version\":\"2.6.0\",\"runtime_compatibility\":\"unverified\",\"files\":[";
+    std::cout << "{\"schema\":1,\"version\":\"2.6.1\",\"runtime_compatibility\":\"unverified\",\"files\":[";
     print_json_file("iw3sp.exe", sp);
     std::cout << ',';
     print_json_file("iw3mp.exe", mp);
@@ -140,7 +140,7 @@ int bridge_scan(const fs::path& dir) {
 
 int run(const fs::path& dir) {
     if (dir == fs::path("--bridge-info")) {
-        std::cout << "{\"schema\":1,\"version\":\"2.6.0\",\"capability\":\"installation_metadata\"}\n";
+        std::cout << "{\"schema\":1,\"version\":\"2.6.1\",\"capability\":\"installation_metadata\"}\n";
         return 0;
     }
     if (dir == fs::path("--self-test")) return self_test();
@@ -149,7 +149,7 @@ int run(const fs::path& dir) {
         std::cerr << "Installation directory does not exist or is inaccessible.\n";
         return 2;
     }
-    std::cout << "COD4T 2.6.0 | read-only installation probe\n";
+    std::cout << "COD4T 2.6.1 | read-only installation probe\n";
     const auto sp = inspect(dir / "iw3sp.exe");
     const auto mp = inspect(dir / "iw3mp.exe");
     print("iw3sp.exe", sp);

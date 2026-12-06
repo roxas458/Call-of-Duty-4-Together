@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.1 — Local Transport Stability
+
+- Report truncated local server responses at EOF rather than silently discarding an unfinished frame.
+- Preserve normal disconnect behavior for clean EOF.
+- Two regression tests, 122 Python tests defined. Experimental branch passed all eight jobs in run 47603855355.
+- Version-aligned diagnostic helper and packaging. Standalone localhost prototype only; no IW3 runtime integration.
+
 ## 2.6.0 — Local Network Stability
 
 - Three tested regression scenarios for the standalone localhost canvas: disconnect and rejoin, layout transition recovery, and 24 repeated connection cycles.

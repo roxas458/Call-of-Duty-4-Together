@@ -8,7 +8,7 @@ from scene_state import Marker
 from session_state import SessionState
 from map_state import MapState
 
-VERSION = '2.6.0'
+VERSION = '2.6.1'
 LIMIT = 4096
 
 async def send(writer, data):
