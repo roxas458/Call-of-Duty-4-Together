@@ -67,6 +67,34 @@ jobs:
           test -s asset-report/cod4t_probe.ff
           sha256sum asset-report/cod4t_probe.ff > asset-report/SHA256.txt
           printf '{"scope":"raw_asset_only","gsc_compiled":false,"engine_execution_verified":false,"campaign_compatibility":"unverified"}\n' > asset-report/status.json
+      - name: Verify neutral asset round-trip
+        run: |
+          set -euo pipefail
+          sha256sum -c asset-report/SHA256.txt
+          mkdir -p asset-roundtrip
+          external-oat/build/bin/Release_x86/Unlinker --no-color --skip-obj --include-assets rawfile --output-folder asset-roundtrip asset-report/cod4t_probe.ff | tee asset-report/roundtrip.log
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          source = Path("iw3_test/cod4t_probe.gsc").read_bytes()
+          files = sorted(Path("asset-roundtrip").rglob("*.gsc"))
+          if len(files) != 1 or files[0].name != "cod4t_probe.gsc":
+              raise SystemExit("Unexpected recovered script inventory")
+          recovered = files[0].read_bytes()
+          if recovered != source:
+              raise SystemExit("Recovered source differs from original")
+          report = {
+              "scope": "raw_asset_roundtrip_only",
+              "source_sha256": hashlib.sha256(source).hexdigest(),
+              "recovered_sha256": hashlib.sha256(recovered).hexdigest(),
+              "byte_identical": True,
+              "gsc_compiled": False,
+              "engine_execution_verified": False
+          }
+          Path("asset-report/integrity.json").write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps(report, indent=2))
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: cod4t-neutral-raw-asset-experiment
