@@ -108,3 +108,49 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(final["map"]["loaded"], [])
         await send(wc, {"type": "session_sync"})
         self.assertEqual(await self.read(c, "lobby"), final)
+
+    async def test_repeated_local_connection_cycles(self):
+        host, hw, hid, initial = await self.join("Host")
+        await send(hw, {"type": "observe"})
+        scene = await self.read(host, "scene")
+        scene_revision = scene["revision"]
+        session_revision = initial["session"]["revision"]
+        seen_ids = {hid}
+        for cycle in range(24):
+            guest, gw, gid, joined = await self.join("Guest")
+            self.assertNotIn(gid, seen_ids)
+            seen_ids.add(gid)
+            self.assertEqual(joined, await self.read(host, "lobby"))
+            self.assertGreater(joined["session"]["revision"], session_revision)
+            self.assertEqual(joined["session"]["host_id"], hid)
+            await send(gw, {"type": "observe"})
+            scene = await self.read(guest, "scene")
+            self.assertEqual(scene, await self.read(host, "scene"))
+            self.assertGreater(scene["revision"], scene_revision)
+            self.assertEqual({m["id"] for m in scene["markers"]}, {hid, gid})
+            nonce = cycle + 1
+            await send(gw, {"type": "ping", "nonce": nonce})
+            self.assertEqual(await self.read(guest, "pong"),
+                             {"type": "pong", "nonce": nonce})
+            await send(gw, {"type": "session_sync"})
+            self.assertEqual(await self.read(guest, "lobby"), joined)
+            if cycle % 2:
+                await send(gw, {"type": "leave"})
+            else:
+                gw.transport.abort()
+            remaining = await self.read(host, "lobby")
+            self.assertEqual([m["id"] for m in remaining["players"]], [hid])
+            self.assertEqual(remaining["session"]["host_id"], hid)
+            self.assertGreater(remaining["session"]["revision"],
+                               joined["session"]["revision"])
+            cleared = await self.read(host, "scene")
+            self.assertEqual([m["id"] for m in cleared["markers"]], [hid])
+            self.assertGreater(cleared["revision"], scene["revision"])
+            self.assertEqual(set(self.lobby.members), {hid})
+            scene_revision = cleared["revision"]
+            session_revision = remaining["session"]["revision"]
+        await send(hw, {"type": "leave"})
+        self.assertEqual(await asyncio.wait_for(receive(host), 3), None)
+        self.assertEqual(self.lobby.members, {})
+        self.assertIsNone(self.lobby.session.host_id)
+        self.assertIsNone(self.lobby.maps.pending)
