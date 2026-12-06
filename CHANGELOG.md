@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.0 — Local Network Stability
+
+- Three tested regression scenarios for the standalone localhost canvas: disconnect and rejoin, layout transition recovery, and 24 repeated connection cycles.
+- 120 Python tests defined; recovery branch passed eight CI jobs in run 47603252931.
+- Version-aligned diagnostic helper and packaging configuration. No new runtime networking behavior, IW3 integration, or playable campaign mod.
+
 ## 2.5.0 — Cooperative Alpha Preparation
 
 - Separate reproducible SDK feasibility source kit and integrity verification.

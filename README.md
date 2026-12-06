@@ -1,4 +1,4 @@
-# COD4T 2.5.0 — Cooperative Alpha Preparation
+# COD4T 2.6.0 — Local Network Stability
 
 Source distribution of the experimental local session prototype. Not a playable campaign mod. No game integration or original game files included. The optional Windows validation artifact includes a compiled diagnostic helper.
 
@@ -17,7 +17,11 @@ Console mode remains available:
 - `py -3 client.py Host`
 - `py -3 client.py Guest`
 
-Commands: ready, unready, ping, quit. Maximum four participants; protocol 2.5.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+Commands: ready, unready, ping, quit. Maximum four participants; protocol 2.6.0 requires matching clients. Loopback only (127.0.0.1); no LAN or internet support. Do not expose the port publicly.
+
+## Local session stability
+
+Three regression tests cover abrupt disconnect, logical host succession, fresh observer identity, geometric layout acknowledgement after rejoin, and 24 sequential connection/cleanup cycles (12 abrupt, 12 orderly). These validate the existing localhost prototype; they are not new engine functionality or long-duration load testing. See [recovery validation](docs/LOCAL_SESSION_RECOVERY.md).
 
 ## Connection reliability
 
@@ -85,7 +89,7 @@ A standalone C++17 probe inspects installation metadata without launching or mod
 
 ## Verification
 
-Run `py -3 -m unittest discover -v` (117 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; the Windows validation job publishes a temporary Actions artifact after successful checks. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No standalone launcher executable included. Version 1.0.0 CI run 47440880267 succeeded. Version 1.3.0 CI run 47441763613 succeeded. Version 1.4.0 CI run 47442129371 succeeded. Version 1.7.0 CI run 47442813514 succeeded. Versions 1.8.0 and 1.9.0 CI runs 47443421482 and 47443681290 succeeded. Version 2.0.0 CI run 47444213657 succeeded. Version 2.2.0 CI run 47488755271 succeeded. Version 2.3.0 CI run 47488938833 succeeded. Validate 2.5.0 independently.
+Run `py -3 -m unittest discover -v` (120 Python tests defined). GitHub Actions validation checks Python 3.10/3.13 and the native CMake/CTest project on Windows and Ubuntu; the Windows validation job publishes a temporary Actions artifact after successful checks. See [validation checklist](docs/VALIDATION.md). Graphical smoke test requires a desktop and must be performed separately. No standalone launcher executable included. Version 1.0.0 CI run 47440880267 succeeded. Version 1.3.0 CI run 47441763613 succeeded. Version 1.4.0 CI run 47442129371 succeeded. Version 1.7.0 CI run 47442813514 succeeded. Versions 1.8.0 and 1.9.0 CI runs 47443421482 and 47443681290 succeeded. Version 2.0.0 CI run 47444213657 succeeded. Version 2.2.0 CI run 47488755271 succeeded. Version 2.3.0 CI run 47488938833 succeeded. The isolated recovery regression branch passed all eight jobs in run 47603252931, including 24 connection cycles. Validate the final 2.6.0 package independently.
 
 ## Release notes
 
