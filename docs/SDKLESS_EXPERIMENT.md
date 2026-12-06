@@ -13,3 +13,18 @@ The pinned OpenAssetTools build with local portability fixes completed. The Link
 ## Decision gate
 
 Packaging and syntax checks are demonstrated; original IW3 runtime execution remains unverified. A further packaging iteration does not establish runtime integration. The experiment contains only a neutral display script, not a playable campaign, multiplayer modification, or installable game mod. Do not mark the cooperative alpha complete. A real licensed runtime and a suitable neutral developer test environment would be needed to establish engine execution; neither is available in this CI environment. The stable main branch remains unchanged. No game files need to be downloaded or modified for the completed offline checks.
+
+## Local baseline compatibility observations — 2026-12-06
+
+User-provided screenshots show the multiplayer menu reporting version 1.7.568 and the Mods menu listing ModWarfare. The user reports that selecting the existing ModWarfare entry and launching it returned to the main menu without an error. This records a stock installation baseline, not an independently witnessed automated runtime test. No screenshot or personal installation path is published here.
+
+| Observation | Evidence | Result |
+| --- | --- | --- |
+| Multiplayer main menu startup | User screenshot | Observed |
+| Multiplayer version label | User screenshot | 1.7.568 |
+| Existing ModWarfare listing | User screenshot | Observed |
+| Existing ModWarfare launch | User report | Reported no error |
+| COD4T raw asset loading in IW3 | None | Untested |
+| COD4T GSC execution | None | Untested |
+
+Runtime compatibility status: baseline_observed_only. The successful offline archive round-trip remains separate evidence. No new game package is installed or loaded, and neither runtime integration nor campaign compatibility has been established. Further neutral runtime testing requires an appropriate developer test environment; the menu observations alone do not satisfy that requirement.
